@@ -1,0 +1,24 @@
+{
+  "scenario": "nominal",
+  "description": "Clear route, mission completes end to end.",
+  "seed": 42,
+  "vehicle_id": "agv-01",
+  "mission": {
+    "mission_id": "M-2027-0114",
+    "payload": "Pallet of housings, 180 kg",
+    "origin": "WH_DOCK",
+    "destination": "ASSEMBLY_CELL_3",
+    "route": "dock-to-assembly",
+    "route_length_m": 40.0
+  },
+  "result": {
+    "final_state": "ARRIVED",
+    "fault_reason": null,
+    "ticks_executed": 333,
+    "simulated_seconds": 33.3,
+    "final_position_m": 40.0,
+    "distance_travelled_m": 39.96,
+    "progress_pct": 100.0,
+    "mission_completed": true
+  }
+}

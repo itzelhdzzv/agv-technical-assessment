@@ -1,0 +1,24 @@
+{
+  "scenario": "sensor_fault",
+  "description": "LiDAR stops responding mid-route: vehicle enters the safe state.",
+  "seed": 42,
+  "vehicle_id": "agv-01",
+  "mission": {
+    "mission_id": "M-2027-0114",
+    "payload": "Pallet of housings, 180 kg",
+    "origin": "WH_DOCK",
+    "destination": "ASSEMBLY_CELL_3",
+    "route": "dock-to-assembly",
+    "route_length_m": 40.0
+  },
+  "result": {
+    "final_state": "EMERGENCY_STOP",
+    "fault_reason": "Sensor 'lidar_front' invalid for 5 consecutive cycles (NO_SIGNAL)",
+    "ticks_executed": 125,
+    "simulated_seconds": 12.5,
+    "final_position_m": 14.88,
+    "distance_travelled_m": 14.88,
+    "progress_pct": 37.2,
+    "mission_completed": false
+  }
+}

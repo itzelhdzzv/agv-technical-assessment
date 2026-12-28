@@ -1,0 +1,24 @@
+{
+  "scenario": "overheat",
+  "description": "Drive motor temperature exceeds its limit.",
+  "seed": 42,
+  "vehicle_id": "agv-01",
+  "mission": {
+    "mission_id": "M-2027-0114",
+    "payload": "Pallet of housings, 180 kg",
+    "origin": "WH_DOCK",
+    "destination": "ASSEMBLY_CELL_3",
+    "route": "dock-to-assembly",
+    "route_length_m": 40.0
+  },
+  "result": {
+    "final_state": "EMERGENCY_STOP",
+    "fault_reason": "Motor temperature 85.2 C above limit",
+    "ticks_executed": 28,
+    "simulated_seconds": 2.8,
+    "final_position_m": 3.24,
+    "distance_travelled_m": 3.24,
+    "progress_pct": 8.1,
+    "mission_completed": false
+  }
+}

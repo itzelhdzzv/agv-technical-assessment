@@ -1,0 +1,24 @@
+{
+  "scenario": "low_battery",
+  "description": "Battery drains below the critical limit during the mission.",
+  "seed": 42,
+  "vehicle_id": "agv-01",
+  "mission": {
+    "mission_id": "M-2027-0114",
+    "payload": "Pallet of housings, 180 kg",
+    "origin": "WH_DOCK",
+    "destination": "ASSEMBLY_CELL_3",
+    "route": "dock-to-assembly",
+    "route_length_m": 40.0
+  },
+  "result": {
+    "final_state": "EMERGENCY_STOP",
+    "fault_reason": "Battery critically low (12.0 %)",
+    "ticks_executed": 269,
+    "simulated_seconds": 26.9,
+    "final_position_m": 32.16,
+    "distance_travelled_m": 32.16,
+    "progress_pct": 80.4,
+    "mission_completed": false
+  }
+}
