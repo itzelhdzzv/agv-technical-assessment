@@ -257,7 +257,7 @@ footer a{color:var(--ink-soft)}
 
 <header class="masthead">
   <p class="eyebrow">Itzel Hernández</p>
-  <h1 data-t="top-1">A transport vehicle that knows<br>when not to move</h1>
+  <h1 data-t="top-1">AGV Simulation</h1>
   <p data-t="top-2" class="lede">A software-only prototype of AGV control logic: no physical vehicle, simulated sensors. It accepts a transport mission, follows a 40&nbsp;m plant route, reacts to obstacles in three graded bands, and latches into a safe state when a sensor, the battery or the drive motor says something is wrong.</p>
 
   <div class="cta">
@@ -487,34 +487,6 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
     drive(controller, 50)   # everything healthy again
     assert controller.state is VehicleState.EMERGENCY_STOP
     assert controller.speed_mps == 0.0</pre>
-</section>
-
-<!-- ============ LIMITS ============ -->
-<section id="limits">
-  <p data-t="limits-1" class="eyebrow">06 — Honest limits</p>
-  <h2 data-t="limits-2">What this prototype does not do</h2>
-  <ul class="clean">
-    <li data-t="limits-3"><strong>One-dimensional route.</strong> Position is distance along a predefined path, not an (x, y, θ) pose. No path planning, no localisation, no multi-vehicle traffic management.</li>
-    <li data-t="limits-4"><strong>Simulated sensors.</strong> The noise and thermal models are plausible, not calibrated against a physical device.</li>
-    <li data-t="limits-5"><strong>Static obstacles.</strong> A pedestrian walking toward the vehicle would need relative velocity and time-to-collision, not a fixed distance threshold.</li>
-    <li data-t="limits-6"><strong>No charging behaviour.</strong> A low battery latches the safe state instead of routing to a charging dock.</li>
-    <li data-t="limits-7"><strong>Fixed thresholds.</strong> The distances are chosen constants. They are not calculated from speed or load, and not validated on a real vehicle.</li>
-    <li data-t="limits-8"><strong>Single vehicle.</strong> No mission queue, no deconfliction, and MQTT delivery is QoS 0 with no reconnection logic, not yet tested against a live broker.</li>
-  </ul>
-</section>
-
-<!-- ============ RUN ============ -->
-<section id="run">
-  <p data-t="run-1" class="eyebrow">07 — Run it</p>
-  <h2 data-t="run-2">Three commands</h2>
-  <pre>git clone https://github.com/itzelhdzzv/agv-technical-assessment.git
-cd agv-technical-assessment
-pip install -r requirements.txt
-
-python src/main.py --scenario obstacle     # the first run replayed above
-python src/main.py --list-scenarios        # all five
-pytest -v                                  # 45 tests</pre>
-  <p data-t="run-3" style="margin-top:16px">Publishing to a real broker: start Mosquitto, subscribe with <code>mosquitto_sub -t 'agv/#' -v</code>, then run with <code>--transport mqtt</code>.</p>
 </section>
 
 <footer>

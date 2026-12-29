@@ -7,7 +7,7 @@
 window.ES = {
   page: {
     top: [
-      "Un vehículo de transporte que sabe<br>cuándo no moverse",
+      "Simulación de un AGV",
       "Un prototipo de software de la lógica de control de un AGV: sin vehículo físico y con sensores simulados. Acepta una misión de transporte, sigue una ruta de 40&nbsp;m dentro de la planta, reacciona a los obstáculos en tres niveles y entra en un estado seguro cuando un sensor, la batería o el motor indican que algo anda mal.",
       "Ver el repositorio",
       "Documento de arquitectura"
@@ -86,21 +86,6 @@ window.ES = {
       "Los dos casos que definieron el diseño: <em>una lectura perdida contra cinco</em>, y <em>que los sensores sanos no arranquen un vehículo en estado seguro</em>",
       "Una prueba de cerca",
       "Un obstáculo a 0.3&nbsp;m activa el paro de emergencia. Después todos los sensores leen bien durante 50 ciclos, y el vehículo debe seguir sin moverse."
-    ],
-    limits: [
-      "06 — Límites reales",
-      "Lo que este prototipo no hace",
-      "<strong>Ruta en una dimensión.</strong> La posición es la distancia sobre un camino definido, no una pose (x, y, θ). No planea rutas, no se localiza y no coordina varios vehículos.",
-      "<strong>Sensores simulados.</strong> El ruido y la temperatura son creíbles, pero no están calibrados con un equipo real.",
-      "<strong>Obstáculos quietos.</strong> Para una persona que camina hacia el vehículo se necesitaría la velocidad relativa y el tiempo hasta el choque, no una distancia fija.",
-      "<strong>No va a cargarse.</strong> Con batería baja entra en estado seguro en vez de ir a una estación de carga.",
-      "<strong>Límites fijos.</strong> Las distancias son constantes elegidas. No se calculan con la velocidad ni con la carga, ni están validadas en un vehículo real.",
-      "<strong>Un solo vehículo.</strong> No hay fila de misiones ni coordinación, y MQTT envía con QoS 0, sin reconexión, y no se ha probado con un broker real."
-    ],
-    run: [
-      "07 — Cómo correrlo",
-      "Tres comandos",
-      "Para enviar a un broker real: inicia Mosquitto, suscríbete con <code>mosquitto_sub -t 'agv/#' -v</code> y corre el programa con <code>--transport mqtt</code>."
     ],
     footer: [
       "Hecho con Python, pytest y paho-mqtt · Página en GitHub Pages · Las herramientas de IA usadas están en el <a href=\"https://github.com/itzelhdzzv/agv-technical-assessment#9-ai-tools-used\">README del repositorio</a>."
