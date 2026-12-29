@@ -1,16 +1,4 @@
-"""Entry point: wires sensors, controller and transport into a simulation run.
-
-Usage
------
-    python src/main.py                          # nominal mission
-    python src/main.py --scenario obstacle      # obstacle on the route
-    python src/main.py --scenario sensor_fault  # LiDAR dies mid-mission
-    python src/main.py --scenario low_battery   # battery below the safe limit
-    python src/main.py --scenario overheat      # drive motor overheats
-    python src/main.py --list-scenarios
-
-Every run is deterministic for a given ``--seed``, so results are reproducible.
-"""
+"""Runs one simulated AGV mission."""
 
 from __future__ import annotations
 
@@ -21,13 +9,12 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-# Allow 'python src/main.py' to resolve sibling modules without installation.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from communication import TelemetryBus, build_publisher          # noqa: E402
-from controller import (AGVController, Mission, Route,           # noqa: E402
+from communication import TelemetryBus, build_publisher
+from controller import (AGVController, Mission, Route,
                         SafetyLimits, VehicleState, Waypoint)
-from sensors import (BatterySensor, LidarSensor,                 # noqa: E402
+from sensors import (BatterySensor, LidarSensor,
                      MotorTemperatureSensor, SensorArray,
                      SensorStatus, VehicleContext)
 
@@ -35,9 +22,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LOG = REPO_ROOT / "examples" / "telemetry.jsonl"
 DEFAULT_SUMMARY = REPO_ROOT / "examples" / "sample_output.json"
 
-# The plant route the vehicle is commissioned for: a straight 40 m aisle
-# between the warehouse dock and the assembly cell, with two intermediate
-# waypoints that the fleet manager uses for traffic control.
 PLANT_ROUTE = Route(
     name="dock-to-assembly",
     waypoints=[
@@ -58,10 +42,9 @@ SCENARIOS: Dict[str, str] = {
 
 
 def build_world(scenario: str, seed: int) -> Tuple[SensorArray, List[Tuple[float, float]]]:
-    """Create the sensor array and the obstacle list for a scenario."""
     rng = random.Random(seed)
 
-    # (position_m, length_m) along the route.
+    # (position_m, length_m)
     obstacles: List[Tuple[float, float]] = []
     battery_start, drain = 92.0, 0.05
     ambient = 38.0
@@ -69,7 +52,7 @@ def build_world(scenario: str, seed: int) -> Tuple[SensorArray, List[Tuple[float
     if scenario == "obstacle":
         obstacles = [(18.0, 1.2)]
     elif scenario == "low_battery":
-        battery_start, drain = 20.0, 0.25
+        battery_start, drain = 28.0, 0.25
     elif scenario == "overheat":
         ambient = 62.0
 
@@ -78,14 +61,12 @@ def build_world(scenario: str, seed: int) -> Tuple[SensorArray, List[Tuple[float
     motor = MotorTemperatureSensor(ambient_c=ambient, rng=rng)
 
     if scenario == "sensor_fault":
-        # The LiDAR goes silent 120 cycles in and never recovers.
         lidar.inject(SensorStatus.NO_SIGNAL, start_tick=120, duration=10_000)
 
     return SensorArray([lidar, battery, motor]), obstacles
 
 
 def clear_obstacles(sensors: SensorArray, tick: int) -> None:
-    """A human removes the pallet from the aisle."""
     lidar = sensors["lidar_front"]
     if getattr(lidar, "obstacles", None):
         lidar.obstacles = []
@@ -96,8 +77,6 @@ def run(scenario: str = "nominal", max_ticks: int = 600, seed: int = 42,
         endpoint: str | None = None, verbose: bool = False,
         log_path: Path = DEFAULT_LOG,
         summary_path: Path = DEFAULT_SUMMARY) -> Dict[str, object]:
-    """Run one mission and return the summary that gets written to disk."""
-
     if scenario not in SCENARIOS:
         raise ValueError(f"Unknown scenario '{scenario}'. "
                          f"Choose from: {', '.join(SCENARIOS)}")
@@ -141,7 +120,7 @@ def run(scenario: str = "nominal", max_ticks: int = 600, seed: int = 42,
         ctx.speed_mps = controller.speed_mps
         ctx.distance_travelled_m = controller.distance_travelled_m
 
-        # An operator clears the pallet 60 cycles after the vehicle stopped.
+        # The pallet is removed 60 cycles after the stop
         if (scenario == "obstacle" and obstacle_cleared_at is None
                 and controller.state is VehicleState.OBSTACLE_STOP):
             obstacle_cleared_at = tick + 60
@@ -159,10 +138,7 @@ def run(scenario: str = "nominal", max_ticks: int = 600, seed: int = 42,
             bus.event(event.to_dict())
 
         if controller.state in (VehicleState.ARRIVED, VehicleState.EMERGENCY_STOP):
-            # Hold the terminal state for a few cycles so the log shows it,
-            # then end the run.
-            if tick % 1 == 0:
-                break
+            break
 
     summary = {
         "scenario": scenario,

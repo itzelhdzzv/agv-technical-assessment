@@ -1,23 +1,9 @@
-/* 3D replay of the recorded AGV telemetry.
- *
- * What is real:  vehicle position, speed, state, LiDAR distance, battery,
- *                temperature and events. All come from replay.js.
- * What is drawn: the warehouse, the robot arm and the operator. They give
- *                context and never influence the data.
- *
- * Scale: 1 scene unit = 1 metre. The route runs along X, from 0 to 40.
- * The vehicle's nose is at its recorded position, because that is where the
- * front LiDAR measures from.
- *
- *   1. helpers   2. warehouse   3. vehicle   4. obstacle and operator
- *   5. camera    6. drawing one instant      7. playback and controls
- *   8. language
- */
+/* 3D replay of the recorded AGV telemetry. 1 scene unit = 1 metre. */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const TICKS_PER_SECOND = 10;           // the controller runs at 10 Hz
+  const TICKS_PER_SECOND = 10;
   const ROUTE_M = 40;
   const OBSTACLE_M = 18, OBSTACLE_LEN = 1.2;
   const WAYPOINTS = [["WH_DOCK", 0], ["AISLE_A", 12], ["CROSSING_B", 26], ["ASSEMBLY_CELL_3", 40]];
@@ -30,7 +16,6 @@
     EMERGENCY_STOP: { color: 0xff3b30, badge: "stop", text: "Safe state, latched until an operator resets" }
   };
   let lang = "en";
-  /* The Spanish version of a short text, or the same text in English. */
   function say(text) {
     if (lang === "en") return text;
     const rule = ES.patterns.find((p) => p[0].test(text));
@@ -46,15 +31,14 @@
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   } catch (err) {
-    $("no-webgl").hidden = false;        // readouts and timeline still work
+    $("no-webgl").hidden = false;
   }
 
-  /* ================= 1. helpers ================= */
+  /* Helpers */
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x10191c);
   scene.fog = new THREE.Fog(new THREE.Color(0x10191c).convertSRGBToLinear(), 16, 44);
 
-  /* Lighting is calculated in linear colour; hex codes are written in sRGB. */
   const linear = (hex) => new THREE.Color(hex).convertSRGBToLinear();
 
   function mat(color, rough, metal) {
@@ -82,7 +66,6 @@
     mesh.rotation.x = -Math.PI / 2;
     return mesh;
   }
-  /* Box with rounded vertical edges, seen from above as a rounded rectangle. */
   function roundedBox(w, h, d, r) {
     const s = new THREE.Shape(), x = w / 2, y = d / 2;
     s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r);
@@ -92,11 +75,11 @@
     g.rotateX(-Math.PI / 2);
     return g;
   }
-  /* Repeatable "random" numbers: the warehouse looks the same on every visit. */
+  /* Same "random" layout on every visit. */
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  /* ================= 2. warehouse ================= */
+  /* Warehouse */
   scene.add(new THREE.HemisphereLight(0xc4dde4, 0x263033, 0.75));
   const sun = new THREE.DirectionalLight(0xfff0dc, 1.25);
   sun.castShadow = true;
@@ -115,7 +98,7 @@
   const yellow = mat(0xd9a51c, 0.7), white = mat(0xc9d2d1, 0.8);
   [[-2, 23.4], [28.6, 46]].forEach(([a, b]) =>
     [-1.55, 1.55].forEach((z) => floorPatch(scene, b - a, 0.1, yellow, (a + b) / 2, 0.006, z)));
-  for (let i = 0; i < 7; i++)            // pedestrian crossing at CROSSING_B
+  for (let i = 0; i < 7; i++)
     floorPatch(scene, 0.34, 3.1, white, 24 + i * 0.66, 0.006, 0);
 
   floorPatch(scene, ROUTE_M, 0.07, mat(0x26363a, 0.9), ROUTE_M / 2, 0.009, 0);
@@ -152,7 +135,6 @@
   cartonMesh.castShadow = cartonMesh.receiveShadow = true;
   scene.add(cartonMesh);
 
-  /* overhead waypoint signs, painted on small canvases */
   function sign(name, metres, x) {
     const canvas = document.createElement("canvas");
     canvas.width = 768; canvas.height = 176;
@@ -178,7 +160,6 @@
   }
   WAYPOINTS.forEach(([name, m]) => sign(name, m, m));
 
-  /* loading dock behind the start of the route */
   const wall = mat(0x3b494c, 0.95);
   box(scene, 0.3, 7, 22, wall, -6.4, 3.5, 0);
   box(scene, 0.1, 3.4, 3.4, mat(0x93a3a3, 0.6, 0.2), -6.2, 1.7, 0);
@@ -186,7 +167,6 @@
   box(scene, 70, 7, 0.3, wall, 20, 3.5, -9.2);
   box(scene, 0.3, 7, 40, wall, 50, 3.5, 10);
 
-  /* assembly cell: work table, fence and an articulated arm */
   const steel = mat(0x8c9a9c, 0.4, 0.6), dark = mat(0x20292c, 0.7), armMat = mat(0xdfe5e4, 0.4, 0.1);
   box(scene, 3.4, 0.1, 1.2, steel, 41.2, 0.86, -3.1);
   [[-1.55, -0.5], [1.55, -0.5], [-1.55, 0.5], [1.55, 0.5]].forEach(([dx, dz]) =>
@@ -210,20 +190,20 @@
   box(wrist, 0.2, 0.05, 0.1, dark, 0, 0.24, 0);
   [-0.07, 0.07].forEach((dx) => box(wrist, 0.025, 0.14, 0.06, dark, dx, 0.32, 0));
 
-  /* ================= 3. vehicle ================= */
+  /* Vehicle */
   const agv = new THREE.Group(); scene.add(agv);
   const L = 1.4, W = 0.86;
   add(agv, roundedBox(L, 0.2, W, 0.13), mat(0xe4eae9, 0.35, 0.05), -L / 2, 0.13, 0);
   add(agv, roundedBox(L - 0.06, 0.05, W - 0.06, 0.12), mat(0x232d30, 0.5, 0.3), -L / 2, 0.36, 0);
   add(agv, roundedBox(L - 0.12, 0.09, W - 0.12, 0.1), dark, -L / 2, 0.05, 0);
 
-  const stateMat = glow(0x3ddc97);       // light strip, always the state colour
+  const stateMat = glow(0x3ddc97);
   add(agv, roundedBox(L + 0.015, 0.035, W + 0.015, 0.135), stateMat, -L / 2, 0.325, 0, false);
   const halo = new THREE.PointLight(linear(0x3ddc97), 1, 4.5, 2); halo.position.set(-0.3, 0.55, 0.95); agv.add(halo);
 
   const motorMat = new THREE.MeshStandardMaterial({ color: linear(0x3a4548), roughness: 0.6, emissive: linear(0xff4a12), emissiveIntensity: 0 });
-  box(agv, 0.34, 0.1, 0.02, motorMat, -L + 0.36, 0.22, W / 2 + 0.004, false);   // motor cover, glows when hot
-  add(agv, new THREE.CylinderGeometry(0.075, 0.085, 0.09, 24), dark, -0.1, 0.45, 0);   // LiDAR housing
+  box(agv, 0.34, 0.1, 0.02, motorMat, -L + 0.36, 0.22, W / 2 + 0.004, false);
+  add(agv, new THREE.CylinderGeometry(0.075, 0.085, 0.09, 24), dark, -0.1, 0.45, 0);
   const lidarEye = add(agv, new THREE.CylinderGeometry(0.079, 0.079, 0.025, 24), glow(0x55c8e8), -0.1, 0.455, 0, false);
 
   const wheels = [];
@@ -234,7 +214,6 @@
     wheels.push(w);
   });
 
-  /* payload: a pallet of machined housings */
   const wood = mat(0xa9835a, 0.9);
   function pallet(parent, x, y, length, width) {
     const g = new THREE.Group(); g.position.set(x, y, 0); parent.add(g);
@@ -262,7 +241,6 @@
     return { material: m, on: b.on };
   });
 
-  /* LiDAR fan: one metre long, then scaled to the measured distance */
   function fan(half, inner, outer) {
     const p = [], c = [], n = 24;
     for (let i = 0; i < n; i++) {
@@ -284,7 +262,7 @@
   const sweep = new THREE.Mesh(fan(0.012, 1, 0.8), beamMatl); beam.add(sweep);
   const hit = box(agv, 0.02, 0.05, 0.7, glow(0xffffff), 0, 0.45, 0, false);
 
-  /* ================= 4. obstacle and operator ================= */
+  /* Obstacle and operator */
   const blocker = new THREE.Group(); scene.add(blocker);
   const lost = pallet(blocker, OBSTACLE_M + OBSTACLE_LEN / 2, 0, OBSTACLE_LEN, 0.95);
   const kraft = mat(0xb98a55, 0.92), tape = mat(0xd8c39a, 0.7);
@@ -315,8 +293,7 @@
   const pole = box(jack, 0.05, 0.95, 0.05, jackRed, 0, 0.56, -0.55); pole.rotation.x = 0.28;
   box(jack, 0.5, 0.2, 0.18, jackRed, 0, 0.14, -0.7);
 
-  /* The log records only the tick at which the path became clear. The walk is
-   * an illustration, timed so the pallet leaves the beam at that same tick. */
+  /* Illustration: the pallet leaves when the log says the path is clear. */
   function drawObstacle(tick, present, clearedTick) {
     blocker.visible = person.visible = present;
     if (!present) return;
@@ -329,7 +306,7 @@
     legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
   }
 
-  /* ================= 5. camera ================= */
+  /* Camera */
   const camera = new THREE.PerspectiveCamera(38, 2, 0.05, 90);
   const eye = new THREE.Vector3(), look = new THREE.Vector3();
   const wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3();
@@ -357,16 +334,15 @@
     snap = false;
   }
 
-  /* ================= 6. drawing one instant ================= */
+  /* Drawing one instant */
   let name = "obstacle", run = REPLAYS[name], clearedTick = null, obstaclePresent = false;
-  let time = 0, playing = false, rate = 2;    // time is measured in ticks
+  let time = 0, playing = false, rate = 2;
   const CYAN = linear(0x55c8e8), RED = linear(0xff3b30);
   const colour = new THREE.Color(), anchor = new THREE.Vector3();
   const lastTick = () => run.frames.length - 1;
 
   function tone(id, warn, stop) { $(id).className = "v" + (stop ? " bad" : warn ? " warn" : ""); }
 
-  /* How many LiDAR readings in a row have failed, counting this one. */
   function failures(tick) {
     let n = 0;
     while (tick - n >= 0 && run.frames[tick - n][3] === null) n++;
@@ -396,7 +372,7 @@
     $("r-bat").textContent = battery.toFixed(1) + " %";
     $("r-tmp").textContent = temp.toFixed(1) + " °C";
     tone("r-lid", lidar !== null && lidar <= 3, lidar === null || lidar <= 1.5);
-    tone("r-bat", battery <= 25, battery <= 12);
+    tone("r-bat", battery <= 25, battery <= 20);
     tone("r-tmp", temp >= 75, temp >= 85);
     $("clock").textContent = "t = " + (tick / TICKS_PER_SECOND).toFixed(1) + " s";
     $("scrub").value = tick;
@@ -406,7 +382,7 @@
   function drawScene(dt, now) {
     const tick = Math.floor(time), frame = run.frames[tick];
     const next = run.frames[Math.min(tick + 1, lastTick())];
-    const pos = lerp(frame[1], next[1], time - tick);     // smooth between two cycles
+    const pos = lerp(frame[1], next[1], time - tick);
     const state = frame[0], lidar = frame[3], fault = state === "EMERGENCY_STOP";
 
     agv.position.x = pos;
@@ -452,7 +428,7 @@
     }
   }
 
-  /* ================= 7. playback and controls ================= */
+  /* Playback and controls */
   let previous = 0, onScreen = true, shownTick = -1;
 
   function refresh() {
@@ -489,14 +465,12 @@
     refresh();
   }
 
-  /* The scrub range and its state colours. */
   function paintTimeline() {
     const cleared = run.events.find((e) => e[2] === "OBSTACLE_CLEARED");
     clearedTick = cleared ? cleared[0] : null;
     obstaclePresent = cleared !== undefined;
     $("scrub").max = lastTick();
 
-    /* colour the timeline by state: one stop per state change */
     const stops = []; let start = 0;
     run.frames.forEach((f, i) => {
       if (i === lastTick() || run.frames[i + 1][0] !== f[0]) {
@@ -528,7 +502,7 @@
     time = target; setPlaying(false); refresh();
   });
 
-  /* ================= 8. language ================= */
+  /* Language */
   const marked = [...document.querySelectorAll("[data-t]")];
   const english = marked.map((el) => el.innerHTML);
 
@@ -556,7 +530,7 @@
 
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
     setLang(b.dataset.lang);
-    try { localStorage.setItem("lang", lang); } catch (e) { /* storage blocked: not remembered */ }
+    try { localStorage.setItem("lang", lang); } catch (e) { /* storage blocked */ }
   }));
 
   if (renderer) {
@@ -575,7 +549,7 @@
     };
     new ResizeObserver(fit).observe(stage); fit();
 
-    let drag = null;                     // drag to look around, follow view only
+    let drag = null;
     const canvas = renderer.domElement;
     canvas.addEventListener("pointerdown", (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener("pointermove", (e) => {

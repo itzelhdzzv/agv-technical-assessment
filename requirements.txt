@@ -1,8 +1,5 @@
-# Core simulation runs on the Python standard library alone.
-# The two entries below are optional extras.
-
-# Test suite: pytest -v
+# Optional: tests
 pytest>=7.0
 
-# MQTT transport: python src/main.py --transport mqtt
+# Optional: MQTT
 paho-mqtt>=1.6,<2

@@ -1,30 +1,4 @@
-"""Mission handling, state machine and safety logic for the AGV.
-
-The controller is pure logic: it receives validated sensor readings and returns
-a status record. It performs no I/O, which is what makes it directly testable
-(see ``tests/test_controller.py``).
-
-State machine
--------------
-
-    IDLE ──accept_mission()──► NAVIGATING ──arrival──► ARRIVED
-                                   │  ▲
-                 obstacle < 3.0 m  │  │ path clear
-                                   ▼  │
-                                SLOWING
-                                   │  ▲
-                 obstacle < 1.5 m  │  │ path clear
-                                   ▼  │
-                             OBSTACLE_STOP
-
-    any state ──fault / obstacle < 0.6 m──► EMERGENCY_STOP  (latched)
-    EMERGENCY_STOP ──reset()──► IDLE
-
-``EMERGENCY_STOP`` is the safe state: drive power is commanded to zero, the
-mission is suspended and the vehicle will not move again until an operator
-calls :meth:`AGVController.reset`. Latching is deliberate - an AGV that
-silently resumes after a fault is a hazard on a plant floor.
-"""
+"""Mission handling, state machine and safety logic for the AGV."""
 
 from __future__ import annotations
 
@@ -52,7 +26,7 @@ class Waypoint:
 
 @dataclass(frozen=True)
 class Route:
-    """A predefined path, expressed as distance along a fixed track."""
+    """Predefined path, as distance along a track."""
 
     name: str
     waypoints: List[Waypoint]
@@ -75,8 +49,6 @@ class Route:
 
 @dataclass(frozen=True)
 class Mission:
-    """A transport order handed to the vehicle by the fleet manager."""
-
     mission_id: str
     payload: str
     origin: str
@@ -86,17 +58,13 @@ class Mission:
 
 @dataclass(frozen=True)
 class SafetyLimits:
-    """Every threshold the controller uses, in one auditable place.
-
-    These are fixed design assumptions for the simulation. They are not
-    computed from speed or load, nor validated against a real vehicle.
-    """
+    """Fixed design assumptions, not validated on a real vehicle."""
 
     slow_distance_m: float = 3.0
     stop_distance_m: float = 1.5
     emergency_distance_m: float = 0.6
     battery_warn_pct: float = 25.0
-    battery_critical_pct: float = 12.0
+    battery_critical_pct: float = 20.0
     temp_warn_c: float = 75.0
     temp_critical_c: float = 85.0
     max_invalid_ticks: int = 5
@@ -107,10 +75,8 @@ class SafetyLimits:
 
 @dataclass
 class Event:
-    """Something worth putting in the vehicle log."""
-
     tick: int
-    severity: str          # INFO | WARNING | CRITICAL
+    severity: str  # INFO | WARNING | CRITICAL
     code: str
     message: str
 
@@ -124,7 +90,7 @@ class Event:
 
 
 class AGVController:
-    """Single-cycle controller: ``step()`` is called once per control tick."""
+    """State machine and safety. step() runs once per cycle."""
 
     def __init__(self, limits: Optional[SafetyLimits] = None, dt_s: float = 0.1) -> None:
         self.limits = limits or SafetyLimits()
@@ -141,11 +107,7 @@ class AGVController:
         self._invalid_streak: Dict[str, int] = {}
         self._events: List[Event] = []
 
-    # ------------------------------------------------------------------
-    # mission handling
-    # ------------------------------------------------------------------
     def accept_mission(self, mission: Mission) -> bool:
-        """Accept a transport mission. Refused unless the vehicle is IDLE."""
         if self.state is not VehicleState.IDLE:
             self._log("WARNING", "MISSION_REFUSED",
                       f"Mission {mission.mission_id} refused in state {self.state.value}")
@@ -162,7 +124,7 @@ class AGVController:
         return True
 
     def reset(self) -> None:
-        """Operator acknowledgement: clear the latched safe state."""
+        """Operator clears the safe state."""
         if self.state is not VehicleState.EMERGENCY_STOP:
             return
         self._log("INFO", "RESET", f"Safe state cleared (was: {self.fault_reason})")
@@ -172,9 +134,6 @@ class AGVController:
         self.speed_mps = 0.0
         self._invalid_streak.clear()
 
-    # ------------------------------------------------------------------
-    # control cycle
-    # ------------------------------------------------------------------
     def step(self, tick: int, readings: Dict[str, SensorReading]) -> Dict[str, object]:
         self.tick = tick
 
@@ -187,14 +146,12 @@ class AGVController:
         self._apply_motion()
         return self.status()
 
-    # -- safety ---------------------------------------------------------
     def _check_safety(self, readings: Dict[str, SensorReading]) -> Optional[str]:
-        """Return a fault reason, or ``None`` when it is safe to keep driving."""
+        """Return the fault reason, or None if it is safe."""
         if self.state is VehicleState.EMERGENCY_STOP:
-            return None  # already latched; do not re-trigger every tick
+            return None
 
-        # 1. Sensor integrity. A sensor may glitch for a cycle or two, but a
-        #    sustained invalid stream means we are driving blind.
+        # 1. Sensors
         for name, reading in readings.items():
             if reading.is_valid:
                 self._invalid_streak[name] = 0
@@ -205,19 +162,19 @@ class AGVController:
                 return (f"Sensor '{name}' invalid for {streak} consecutive cycles "
                         f"({reading.status.value})")
 
-        # 2. Hard obstacle: too close to stop gracefully.
+        # 2. Obstacle
         lidar = readings.get("lidar_front")
         if lidar is not None and lidar.is_valid and lidar.value is not None:
             if lidar.value <= self.limits.emergency_distance_m:
                 return f"Obstacle at {lidar.value:.2f} m (emergency threshold)"
 
-        # 3. Battery too low to guarantee a controlled stop at the dock.
+        # 3. Battery
         battery = readings.get("battery_soc")
         if battery is not None and battery.is_valid and battery.value is not None:
             if battery.value <= self.limits.battery_critical_pct:
                 return f"Battery critically low ({battery.value:.1f} %)"
 
-        # 4. Drive motor overheating.
+        # 4. Motor temperature
         temp = readings.get("motor_temp")
         if temp is not None and temp.is_valid and temp.value is not None:
             if temp.value >= self.limits.temp_critical_c:
@@ -233,7 +190,6 @@ class AGVController:
         self.speed_mps = 0.0
         self._log("CRITICAL", "SAFE_STATE", f"Entered safe state: {reason}")
 
-    # -- navigation ------------------------------------------------------
     def _run_navigation(self, readings: Dict[str, SensorReading]) -> None:
         if self.state in (VehicleState.IDLE, VehicleState.ARRIVED) or self.mission is None:
             self.speed_mps = 0.0
@@ -249,9 +205,7 @@ class AGVController:
         previous = self.state
 
         if clearance is None:
-            # Blind for this cycle: never speed up. A stopped vehicle stays
-            # stopped; a moving one slows down until the LiDAR answers again
-            # or _check_safety latches the safe state.
+            # No LiDAR reading: slow down, or stay stopped
             if self.state is not VehicleState.OBSTACLE_STOP:
                 self.state = VehicleState.SLOWING
                 self.speed_mps = self.limits.slow_speed_mps
@@ -287,7 +241,6 @@ class AGVController:
         self._log(severity, "STATE_CHANGE",
                   f"{previous.value} -> {self.state.value} ({detail})")
 
-    # -- motion ----------------------------------------------------------
     def _apply_motion(self) -> None:
         if self.mission is None or self.speed_mps <= 0.0:
             return
@@ -305,9 +258,6 @@ class AGVController:
                       f"Mission {self.mission.mission_id} delivered at "
                       f"{self.mission.destination}")
 
-    # ------------------------------------------------------------------
-    # reporting
-    # ------------------------------------------------------------------
     def status(self) -> Dict[str, object]:
         route = self.mission.route if self.mission else None
         return {
@@ -322,7 +272,6 @@ class AGVController:
         }
 
     def drain_events(self) -> List[Event]:
-        """Return the events logged since the last call and clear the buffer."""
         events, self._events = self._events, []
         return events
 
@@ -330,7 +279,7 @@ class AGVController:
         self._events.append(Event(self.tick, severity, code, message))
 
     def _log_once(self, severity: str, code: str, message: str) -> None:
-        """Avoid flooding the log with the same warning on every tick."""
+        """Log each warning only once."""
         if any(e.code == code for e in self._events):
             return
         if not hasattr(self, "_seen_codes"):

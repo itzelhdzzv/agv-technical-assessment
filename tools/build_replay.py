@@ -1,11 +1,4 @@
-"""Convert the recorded scenario logs into docs/replay.js for the project page.
-
-    python tools/build_replay.py
-
-The page cannot run Python, so it plays recordings. This script copies every
-telemetry line of ``examples/scenarios/*.jsonl`` into one JavaScript file; it
-adds nothing and drops nothing the animation needs.
-"""
+"""Converts the scenario logs into docs/replay.js."""
 
 from __future__ import annotations
 
@@ -21,7 +14,6 @@ SCENARIOS = ["obstacle", "nominal", "sensor_fault", "low_battery", "overheat"]
 
 
 def load(scenario: str) -> Dict[str, List[list]]:
-    """Return the compact frames and events of one recorded run."""
     frames: List[list] = []
     events: List[list] = []
 
@@ -34,11 +26,10 @@ def load(scenario: str) -> Dict[str, List[list]]:
                     record["state"],
                     record["position_m"],
                     record["speed_mps"],
-                    sensors["lidar_front"]["value"],      # null when invalid
+                    sensors["lidar_front"]["value"],
                     sensors["battery_soc"]["value"],
                     sensors["motor_temp"]["value"],
                 ])
-                # The player uses the list index as the tick number.
                 assert record["tick"] == len(frames) - 1
             elif record["topic"].endswith("/events"):
                 events.append([record["tick"], record["severity"],

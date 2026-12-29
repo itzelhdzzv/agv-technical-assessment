@@ -1,9 +1,4 @@
-/* Spanish text for the project page. English lives in index.html and player.js.
- *
- * page:  one list per section. The n-th line replaces the element marked
- *        data-t="section-n" in index.html.
- * words: short texts that player.js writes while the mission plays.
- */
+/* Spanish text. Line n of each list replaces data-t="section-n" in index.html. */
 window.ES = {
   page: {
     top: [
@@ -34,7 +29,7 @@ window.ES = {
     architecture: [
       "02 — Arquitectura",
       "Cuatro módulos, dependencias en una sola dirección",
-      "El controlador no lee ni escribe nada fuera de sí mismo. Gracias a esa regla, 45 pruebas corren en 0.2&nbsp;s sin red, sin archivos y sin esperas, y la lógica de seguridad se puede revisar directamente en vez de adivinarla en los registros.",
+      "El controlador no lee ni escribe nada fuera de sí mismo. Gracias a esa regla, 46 pruebas corren en 0.2&nbsp;s sin red, sin archivos y sin esperas, y la lógica de seguridad se puede revisar directamente en vez de adivinarla en los registros.",
       "Módulo", "Se encarga de", "A propósito, no",
       "Simular, validar, filtrar con mediana y provocar fallas", "Sabe de estados ni de misiones",
       "Misión, vigilancia de seguridad, máquina de estados y movimiento", "Lee ni escribe nada externo",
@@ -77,11 +72,11 @@ window.ES = {
       "Entregó en 33.3 s de tiempo simulado",
       "Bajó la velocidad a 2.86 m, se detuvo a 1.49 m y siguió cuando quedó libre",
       "Bajó la velocidad en la primera lectura perdida del LiDAR y se detuvo en la quinta",
-      "La batería llegó al límite de 12 %",
+      "La batería llegó al límite de 20 %",
       "El motor llegó a 85.2 °C",
       "Datos enviados, una línea por ciclo (resumida)",
       "Pruebas",
-      "<strong>30 pruebas del controlador</strong>: misión, navegación, las tres distancias, todo lo que activa el estado seguro, que no se quite solo, el reinicio por el operador y los reportes",
+      "<strong>31 pruebas del controlador</strong>: misión, navegación, las tres distancias, todo lo que activa el estado seguro, que no se quite solo, el reinicio por el operador y los reportes",
       "<strong>15 pruebas de sensores</strong>: filtro de mediana, fallas y recuperación, lecturas fuera de rango o trabadas, y los modelos de batería y temperatura",
       "Los dos casos que definieron el diseño: <em>una lectura perdida contra cinco</em>, y <em>que los sensores sanos no arranquen un vehículo en estado seguro</em>",
       "Una prueba de cerca",

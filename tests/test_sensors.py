@@ -9,14 +9,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from sensors import (BatterySensor, LidarSensor, MedianFilter,   # noqa: E402
+from sensors import (BatterySensor, LidarSensor, MedianFilter,
                      MotorTemperatureSensor, SensorArray,
                      SensorStatus, VehicleContext)
 
-
-# ---------------------------------------------------------------------------
-# median filter
-# ---------------------------------------------------------------------------
 
 def test_median_filter_rejects_a_single_spike() -> None:
     filt = MedianFilter(window=5)
@@ -37,10 +33,6 @@ def test_median_filter_window_must_be_odd() -> None:
         MedianFilter(window=4)
 
 
-# ---------------------------------------------------------------------------
-# lidar
-# ---------------------------------------------------------------------------
-
 def test_lidar_reports_max_range_on_a_clear_route() -> None:
     lidar = LidarSensor(obstacles=[])
     reading = lidar.read(VehicleContext(tick=0, position_m=0.0))
@@ -49,7 +41,6 @@ def test_lidar_reports_max_range_on_a_clear_route() -> None:
 
 
 def test_lidar_distance_shrinks_as_the_vehicle_approaches() -> None:
-    """The median filter needs its window to fill before it tracks a change."""
     lidar = LidarSensor(obstacles=[(20.0, 1.0)])
 
     for tick in range(5):
@@ -66,10 +57,6 @@ def test_lidar_ignores_obstacles_already_behind_the_vehicle() -> None:
     reading = lidar.read(VehicleContext(tick=0, position_m=9.0))
     assert reading.value == pytest.approx(LidarSensor.MAX_RANGE_M, abs=0.2)
 
-
-# ---------------------------------------------------------------------------
-# fault injection and validation
-# ---------------------------------------------------------------------------
 
 def test_injected_signal_loss_is_reported_as_invalid() -> None:
     lidar = LidarSensor(obstacles=[])
@@ -95,12 +82,12 @@ def test_out_of_range_values_are_rejected() -> None:
     reading = lidar.read(VehicleContext(tick=0))
     assert reading.status is SensorStatus.OUT_OF_RANGE
     assert reading.value is None
-    assert reading.raw is not None       # the raw sample is kept for diagnostics
+    assert reading.raw is not None
 
 
 def test_a_frozen_signal_is_detected_as_stuck() -> None:
     sensor = MotorTemperatureSensor(ambient_c=40.0)
-    sensor.noise = 0.0                   # a perfectly steady simulated value
+    sensor.noise = 0.0
     sensor.inject(SensorStatus.STUCK, start_tick=0, duration=100)
     ctx = VehicleContext(tick=0, speed_mps=0.0)
 
@@ -111,10 +98,6 @@ def test_a_frozen_signal_is_detected_as_stuck() -> None:
 
     assert SensorStatus.STUCK in statuses
 
-
-# ---------------------------------------------------------------------------
-# battery and temperature models
-# ---------------------------------------------------------------------------
 
 def test_battery_drains_with_distance() -> None:
     battery = BatterySensor(initial_pct=80.0, drain_per_m=0.5)
@@ -144,10 +127,6 @@ def test_motor_heats_up_while_driving() -> None:
     assert first is not None and last is not None
     assert last > first
 
-
-# ---------------------------------------------------------------------------
-# sensor array
-# ---------------------------------------------------------------------------
 
 def test_array_reads_every_sensor_once_per_cycle() -> None:
     array = SensorArray([

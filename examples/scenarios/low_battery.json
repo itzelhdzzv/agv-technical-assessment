@@ -13,7 +13,7 @@
   },
   "result": {
     "final_state": "EMERGENCY_STOP",
-    "fault_reason": "Battery critically low (12.0 %)",
+    "fault_reason": "Battery critically low (20.0 %)",
     "ticks_executed": 269,
     "simulated_seconds": 26.9,
     "final_position_m": 32.16,

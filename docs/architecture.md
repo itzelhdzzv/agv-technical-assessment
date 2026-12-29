@@ -129,7 +129,7 @@ braking distances; a real vehicle would need that.
 |-----------|-----------|-----------|
 | Obstacle extremely close | <= 0.6 m | Design assumption: too close to continue without a person |
 | Sensor invalid for N cycles | 5 cycles (0.5 s) | Driving blind |
-| Battery critically low | <= 12 % | Must retain charge for a controlled stop |
+| Battery critically low | <= 20 % | Must retain charge for a controlled stop |
 | Motor temperature | >= 85 C | Thermal damage / fire risk |
 
 Three properties make this a real safe state rather than a pause:
@@ -174,7 +174,7 @@ window fills. This is visible in `test_lidar_distance_shrinks_as_the_vehicle_app
 | `communication.py` | Transports and topic naming | Know what the data means |
 | `main.py` | Wiring, scenarios, CLI, summary output | Contain control logic |
 
-The controller performing no I/O is what makes the 45 tests fast and
+The controller performing no I/O is what makes the 46 tests fast and
 deterministic: they feed it synthetic readings and inspect the resulting state.
 
 ## 8. Communication

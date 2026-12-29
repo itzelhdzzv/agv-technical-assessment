@@ -1,8 +1,4 @@
-"""Tests for the state machine and the safety logic.
-
-The controller does no I/O, so every behaviour below is tested by feeding it
-synthetic readings - no broker, no files, no timing.
-"""
+"""Tests for the state machine and the safety logic."""
 
 from __future__ import annotations
 
@@ -14,9 +10,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from controller import (AGVController, Mission, Route, SafetyLimits,  # noqa: E402
+from controller import (AGVController, Mission, Route, SafetyLimits,
                         VehicleState, Waypoint)
-from sensors import SensorReading, SensorStatus                        # noqa: E402
+from sensors import SensorReading, SensorStatus
 
 
 ROUTE = Route("test-route", [Waypoint("START", 0.0), Waypoint("END", 10.0)])
@@ -31,7 +27,6 @@ def reading(name: str, value: Optional[float], unit: str = "m",
 def sensors(lidar: float = 10.0, battery: float = 90.0, temp: float = 40.0,
             lidar_status: SensorStatus = SensorStatus.OK,
             tick: int = 0) -> Dict[str, SensorReading]:
-    """A full, healthy sensor frame, with individual fields overridable."""
     lidar_value = lidar if lidar_status is SensorStatus.OK else None
     return {
         "lidar_front": reading("lidar_front", lidar_value, "m", lidar_status, tick),
@@ -41,7 +36,6 @@ def sensors(lidar: float = 10.0, battery: float = 90.0, temp: float = 40.0,
 
 
 def drive(controller: AGVController, ticks: int, **frame) -> None:
-    """Run the controller for N cycles with a constant sensor frame."""
     for tick in range(ticks):
         controller.step(tick, sensors(tick=tick, **frame))
 
@@ -50,10 +44,6 @@ def drive(controller: AGVController, ticks: int, **frame) -> None:
 def controller() -> AGVController:
     return AGVController(limits=SafetyLimits(), dt_s=0.1)
 
-
-# ---------------------------------------------------------------------------
-# mission handling
-# ---------------------------------------------------------------------------
 
 def test_starts_idle(controller: AGVController) -> None:
     assert controller.state is VehicleState.IDLE
@@ -79,14 +69,9 @@ def test_idle_vehicle_does_not_move(controller: AGVController) -> None:
     assert controller.speed_mps == 0.0
 
 
-# ---------------------------------------------------------------------------
-# navigation
-# ---------------------------------------------------------------------------
-
 def test_vehicle_advances_along_the_route(controller: AGVController) -> None:
     controller.accept_mission(MISSION)
     drive(controller, 10)
-    # 10 cycles x 0.1 s x 1.2 m/s = 1.2 m
     assert controller.position_m == pytest.approx(1.2, abs=1e-6)
 
 
@@ -103,10 +88,6 @@ def test_position_never_exceeds_route_length(controller: AGVController) -> None:
     drive(controller, 400)
     assert controller.position_m <= ROUTE.length_m
 
-
-# ---------------------------------------------------------------------------
-# obstacle handling
-# ---------------------------------------------------------------------------
 
 def test_slows_down_for_a_distant_obstacle(controller: AGVController) -> None:
     controller.accept_mission(MISSION)
@@ -143,10 +124,6 @@ def test_obstacle_thresholds_are_ordered() -> None:
     assert limits.emergency_distance_m < limits.stop_distance_m < limits.slow_distance_m
 
 
-# ---------------------------------------------------------------------------
-# safe state
-# ---------------------------------------------------------------------------
-
 def test_emergency_stop_on_imminent_collision(controller: AGVController) -> None:
     controller.accept_mission(MISSION)
     controller.step(0, sensors(lidar=0.3))
@@ -162,6 +139,14 @@ def test_emergency_stop_on_critical_battery(controller: AGVController) -> None:
     assert "Battery" in (controller.fault_reason or "")
 
 
+def test_battery_stops_the_vehicle_at_20_percent(controller: AGVController) -> None:
+    controller.accept_mission(MISSION)
+    controller.step(0, sensors(battery=21.0))
+    assert controller.state is VehicleState.NAVIGATING
+    controller.step(1, sensors(battery=20.0))
+    assert controller.state is VehicleState.EMERGENCY_STOP
+
+
 def test_emergency_stop_on_motor_overtemperature(controller: AGVController) -> None:
     controller.accept_mission(MISSION)
     controller.step(0, sensors(temp=95.0))
@@ -170,7 +155,6 @@ def test_emergency_stop_on_motor_overtemperature(controller: AGVController) -> N
 
 
 def test_single_invalid_reading_is_tolerated(controller: AGVController) -> None:
-    """One dropped frame must not stop a vehicle carrying 180 kg."""
     controller.accept_mission(MISSION)
     controller.step(0, sensors(lidar_status=SensorStatus.NO_SIGNAL))
     assert controller.state is not VehicleState.EMERGENCY_STOP
@@ -187,7 +171,6 @@ def test_slows_down_from_the_first_failed_lidar_reading(controller: AGVControlle
 
 
 def test_stopped_vehicle_does_not_move_on_a_failed_lidar_reading(controller: AGVController) -> None:
-    """Losing sight of an obstacle does not mean that the obstacle left."""
     controller.accept_mission(MISSION)
     controller.step(0, sensors(lidar=1.0))
     assert controller.state is VehicleState.OBSTACLE_STOP
@@ -209,19 +192,18 @@ def test_invalid_streak_resets_after_a_good_reading(controller: AGVController) -
     controller.accept_mission(MISSION)
     for tick in range(SafetyLimits().max_invalid_ticks - 1):
         controller.step(tick, sensors(lidar_status=SensorStatus.NO_SIGNAL, tick=tick))
-    controller.step(99, sensors())                      # one good frame
+    controller.step(99, sensors())
     for tick in range(SafetyLimits().max_invalid_ticks - 1):
         controller.step(100 + tick, sensors(lidar_status=SensorStatus.NO_SIGNAL))
     assert controller.state is not VehicleState.EMERGENCY_STOP
 
 
 def test_safe_state_is_latched(controller: AGVController) -> None:
-    """Conditions returning to normal must not restart the vehicle by itself."""
     controller.accept_mission(MISSION)
     controller.step(0, sensors(lidar=0.3))
     assert controller.state is VehicleState.EMERGENCY_STOP
 
-    drive(controller, 50)                               # everything healthy again
+    drive(controller, 50)
     assert controller.state is VehicleState.EMERGENCY_STOP
     assert controller.speed_mps == 0.0
 
@@ -248,10 +230,6 @@ def test_vehicle_accepts_work_again_after_a_reset(controller: AGVController) -> 
     assert controller.accept_mission(MISSION) is True
     assert controller.state is VehicleState.NAVIGATING
 
-
-# ---------------------------------------------------------------------------
-# reporting
-# ---------------------------------------------------------------------------
 
 def test_status_reports_position_and_next_waypoint(controller: AGVController) -> None:
     controller.accept_mission(MISSION)
@@ -283,15 +261,11 @@ def test_progress_is_zero_at_the_start_and_full_on_arrival(controller: AGVContro
     assert ROUTE.progress_pct(controller.position_m) == pytest.approx(100.0)
 
 
-# ---------------------------------------------------------------------------
-# route
-# ---------------------------------------------------------------------------
-
 def test_next_waypoint_advances_with_position() -> None:
     route = Route("r", [Waypoint("A", 0.0), Waypoint("B", 5.0), Waypoint("C", 10.0)])
     assert route.next_waypoint(0.0).name == "B"
     assert route.next_waypoint(6.0).name == "C"
-    assert route.next_waypoint(10.0).name == "C"   # clamped at the end
+    assert route.next_waypoint(10.0).name == "C"
 
 
 def test_progress_is_clamped_outside_the_route() -> None:

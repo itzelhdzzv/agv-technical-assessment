@@ -1,23 +1,4 @@
-"""Telemetry transport layer.
-
-Every publisher implements the same two-method interface, so the simulation
-loop in ``main.py`` never knows which transport is in use. That is the point:
-on the plant floor the same controller would publish to a real broker, and in
-CI it publishes to a file.
-
-Transports
-----------
-``console``  human-readable stream, for demos
-``file``     newline-delimited JSON (JSON Lines), for the sample output
-``mqtt``     real MQTT broker via paho-mqtt (optional dependency)
-``http``     HTTP POST via the standard library
-
-Topic layout mirrors what a fleet manager would subscribe to::
-
-    agv/{vehicle_id}/telemetry   one message per control cycle
-    agv/{vehicle_id}/events      state changes, warnings, faults
-    agv/{vehicle_id}/mission     mission lifecycle
-"""
+"""Telemetry transport layer."""
 
 from __future__ import annotations
 
@@ -28,25 +9,21 @@ from typing import Any, Dict, List, Optional
 
 
 class Publisher:
-    """Transport interface."""
-
     def publish(self, topic: str, payload: Dict[str, Any]) -> None:
         raise NotImplementedError
 
     def close(self) -> None:
-        """Release any resources. Safe to call more than once."""
+        """Release resources, if any."""
 
 
 class ConsolePublisher(Publisher):
-    """Prints a compact, readable line per message."""
-
     def __init__(self, verbose: bool = False, stream=sys.stdout) -> None:
         self.verbose = verbose
         self.stream = stream
 
     def publish(self, topic: str, payload: Dict[str, Any]) -> None:
         if topic.endswith("/telemetry") and not self.verbose:
-            return  # telemetry is noisy; only show it when asked
+            return
 
         if topic.endswith("/events"):
             icon = {"INFO": "  ", "WARNING": "! ", "CRITICAL": "!!"}.get(
@@ -59,8 +36,6 @@ class ConsolePublisher(Publisher):
 
 
 class JsonLinesPublisher(Publisher):
-    """Appends one JSON object per line. The format fleet loggers expect."""
-
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -76,18 +51,11 @@ class JsonLinesPublisher(Publisher):
 
 
 class MqttPublisher(Publisher):
-    """Publishes to a real MQTT broker. Requires ``paho-mqtt``.
-
-    Falls back cleanly: if the dependency or the broker is missing, the caller
-    gets a clear error instead of a silent no-op, because losing telemetry
-    without noticing is worse than failing fast.
-    """
-
     def __init__(self, host: str = "localhost", port: int = 1883,
                  client_id: str = "agv-sim", qos: int = 0) -> None:
         try:
-            import paho.mqtt.client as mqtt  # noqa: WPS433 (optional dependency)
-        except ImportError as exc:  # pragma: no cover - depends on environment
+            import paho.mqtt.client as mqtt
+        except ImportError as exc:
             raise RuntimeError(
                 "MQTT transport requires paho-mqtt. Install it with "
                 "'pip install paho-mqtt', or run with --transport file."
@@ -101,19 +69,17 @@ class MqttPublisher(Publisher):
     def publish(self, topic: str, payload: Dict[str, Any]) -> None:
         self._client.publish(topic, json.dumps(payload, default=str), qos=self.qos)
 
-    def close(self) -> None:  # pragma: no cover - depends on environment
+    def close(self) -> None:
         self._client.loop_stop()
         self._client.disconnect()
 
 
 class HttpPublisher(Publisher):
-    """POSTs each message to a REST endpoint using only the standard library."""
-
     def __init__(self, endpoint: str, timeout: float = 2.0) -> None:
         self.endpoint = endpoint
         self.timeout = timeout
 
-    def publish(self, topic: str, payload: Dict[str, Any]) -> None:  # pragma: no cover
+    def publish(self, topic: str, payload: Dict[str, Any]) -> None:
         from urllib import request
 
         body = json.dumps({"topic": topic, **payload}, default=str).encode("utf-8")
@@ -125,7 +91,7 @@ class HttpPublisher(Publisher):
 
 
 class CompositePublisher(Publisher):
-    """Fans one message out to several transports (e.g. console + file)."""
+    """Sends each message to several transports."""
 
     def __init__(self, publishers: List[Publisher]) -> None:
         self.publishers = publishers
@@ -140,7 +106,7 @@ class CompositePublisher(Publisher):
 
 
 class TelemetryBus:
-    """Builds the topic names so no module has to hard-code strings."""
+    """Builds the topic names."""
 
     def __init__(self, publisher: Publisher, vehicle_id: str = "agv-01") -> None:
         self.publisher = publisher
@@ -165,7 +131,6 @@ class TelemetryBus:
 def build_publisher(transport: str, log_path: str | Path,
                     broker: str = "localhost", endpoint: Optional[str] = None,
                     verbose: bool = False) -> Publisher:
-    """Factory used by the CLI."""
     console = ConsolePublisher(verbose=verbose)
 
     if transport == "console":

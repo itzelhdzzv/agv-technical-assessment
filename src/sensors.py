@@ -1,18 +1,4 @@
-"""Simulated sensor layer for the AGV prototype.
-
-This module owns three responsibilities, kept deliberately separate from the
-control logic in ``controller.py``:
-
-1. **Simulation** - produce physically plausible raw values for each sensor,
-   driven by the vehicle context (position, speed) and the active scenario.
-2. **Validation** - decide whether a raw value can be trusted at all
-   (range check, missing signal, frozen signal).
-3. **Filtering** - smooth accepted values with a median filter so that a
-   single noisy sample never drives a state change on its own.
-
-The controller only ever sees :class:`SensorReading` objects, so it never has
-to know whether the data came from a simulation, a real LiDAR or a CAN bus.
-"""
+"""Simulated sensors: simulate, validate and filter."""
 
 from __future__ import annotations
 
@@ -25,18 +11,14 @@ import random
 
 
 class SensorStatus(str, Enum):
-    """Outcome of validating a single raw sample."""
-
     OK = "OK"
-    NO_SIGNAL = "NO_SIGNAL"          # the sensor returned nothing at all
-    OUT_OF_RANGE = "OUT_OF_RANGE"    # physically impossible value
-    STUCK = "STUCK"                  # identical value repeated for too long
+    NO_SIGNAL = "NO_SIGNAL"
+    OUT_OF_RANGE = "OUT_OF_RANGE"
+    STUCK = "STUCK"
 
 
 @dataclass(frozen=True)
 class SensorReading:
-    """A validated and filtered sample from one sensor."""
-
     name: str
     value: Optional[float]
     unit: str
@@ -60,8 +42,6 @@ class SensorReading:
 
 @dataclass
 class VehicleContext:
-    """What the sensors need to know about the vehicle to simulate a reading."""
-
     tick: int = 0
     position_m: float = 0.0
     speed_mps: float = 0.0
@@ -70,8 +50,6 @@ class VehicleContext:
 
 @dataclass
 class Fault:
-    """A fault window injected into a sensor by a scenario."""
-
     kind: SensorStatus
     start_tick: int
     end_tick: int
@@ -81,7 +59,7 @@ class Fault:
 
 
 class MedianFilter:
-    """Odd-sized sliding median - rejects single-sample spikes."""
+    """Sliding median: ignores single spikes."""
 
     def __init__(self, window: int = 5) -> None:
         if window % 2 == 0:
@@ -99,7 +77,7 @@ class MedianFilter:
 
 
 class SimulatedSensor:
-    """Base class: simulate, validate, filter."""
+    """Base class for every sensor."""
 
     def __init__(
         self,
@@ -122,7 +100,6 @@ class SimulatedSensor:
         self._last_raw: Optional[float] = None
         self._repeat_count = 0
 
-    # -- scenario hooks ---------------------------------------------------
     def inject(self, kind: SensorStatus, start_tick: int, duration: int) -> None:
         self._faults.append(Fault(kind, start_tick, start_tick + duration))
 
@@ -132,7 +109,6 @@ class SimulatedSensor:
                 return fault
         return None
 
-    # -- simulation -------------------------------------------------------
     def _simulate(self, ctx: VehicleContext) -> float:
         raise NotImplementedError
 
@@ -141,7 +117,6 @@ class SimulatedSensor:
             return value
         return value + self.rng.gauss(0.0, self.noise)
 
-    # -- public API -------------------------------------------------------
     def read(self, ctx: VehicleContext) -> SensorReading:
         fault = self._active_fault(ctx.tick)
 
@@ -171,8 +146,7 @@ class SimulatedSensor:
         if not (self.min_valid <= raw <= self.max_valid):
             return SensorStatus.OUT_OF_RANGE
 
-        # A real sensor always dithers a little. A perfectly frozen value for
-        # many consecutive ticks means the sensor or its bus has died.
+        # A value that never changes means a frozen sensor
         if self._last_raw is not None and abs(raw - self._last_raw) < 1e-9:
             self._repeat_count += 1
         else:
@@ -184,7 +158,7 @@ class SimulatedSensor:
 
 
 class LidarSensor(SimulatedSensor):
-    """Front-facing distance sensor. Reports metres to the nearest obstacle."""
+    """Distance in metres to the nearest obstacle ahead."""
 
     MAX_RANGE_M = 10.0
 
@@ -197,7 +171,6 @@ class LidarSensor(SimulatedSensor):
             window=5,
             rng=rng,
         )
-        # Each obstacle is (position_m_along_route, length_m).
         self.obstacles = obstacles
 
     def _simulate(self, ctx: VehicleContext) -> float:
@@ -212,8 +185,6 @@ class LidarSensor(SimulatedSensor):
 
 
 class BatterySensor(SimulatedSensor):
-    """State of charge, drains with distance travelled."""
-
     def __init__(self, initial_pct: float = 92.0, drain_per_m: float = 0.05,
                  rng: Optional[random.Random] = None) -> None:
         super().__init__(
@@ -233,7 +204,7 @@ class BatterySensor(SimulatedSensor):
 
 
 class MotorTemperatureSensor(SimulatedSensor):
-    """Drive motor temperature. Rises with sustained speed."""
+    """Drive motor temperature."""
 
     def __init__(self, ambient_c: float = 38.0, rng: Optional[random.Random] = None) -> None:
         super().__init__(
@@ -248,15 +219,13 @@ class MotorTemperatureSensor(SimulatedSensor):
         self._temp = ambient_c
 
     def _simulate(self, ctx: VehicleContext) -> float:
-        # First-order thermal model: heats while driving, cools when stopped.
+        # Heats while driving, cools when stopped
         target = self.ambient_c + 22.0 * ctx.speed_mps
         self._temp += (target - self._temp) * 0.08
         return self._temp
 
 
 class SensorArray:
-    """Reads every sensor once per control cycle."""
-
     def __init__(self, sensors: List[SimulatedSensor]) -> None:
         self._sensors = {s.name: s for s in sensors}
 
