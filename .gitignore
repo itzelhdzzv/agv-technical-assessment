@@ -6,3 +6,6 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Guia de estudio personal, no forma parte de la entrega
+GUIA-ESPANOL.html
