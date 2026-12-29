@@ -5,11 +5,11 @@ No I/O here, so the controller can be tested with plain sensor readings.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, List, Optional
 
-from sensors import SensorReading, SensorStatus
+from sensors import SensorReading
 
 
 class VehicleState(str, Enum):
