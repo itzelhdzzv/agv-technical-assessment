@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AGV Transport Prototype — Itzel Hernández Vargas</title>
-<meta name="description" content="Simulated Automated Guided Vehicle: mission execution, obstacle response and a latched safe state. Technical assessment for Bosch CeaP/TEF.">
+<title>AGV Transport Prototype — Itzel Hernández</title>
+<meta name="description" content="Simulated Automated Guided Vehicle: mission execution, obstacle response and a latched safe state.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -67,12 +67,8 @@ a{color:var(--accent);text-underline-offset:3px}
 .section-note{color:var(--ink-soft);margin-bottom:22px;max-width:66ch}
 
 /* ---------- masthead ---------- */
-header.masthead{padding:40px 0 34px}
-.byline{
-  display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;
-  margin-top:20px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-faint);
-}
-.byline strong{color:var(--ink);font-weight:500}
+.langs{display:flex;justify-content:flex-end;gap:6px;padding-top:16px}
+header.masthead{padding:24px 0 34px}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .btn{
   display:inline-flex;align-items:center;gap:8px;text-decoration:none;
@@ -106,7 +102,43 @@ header.masthead{padding:40px 0 34px}
 .badge.stop{color:var(--stop);background:var(--stop-soft)}
 .badge.done{color:var(--accent);background:var(--accent-soft)}
 
-#stage{display:block;width:100%;height:auto;background:var(--sunken)}
+.scenarios{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--rule)}
+.opt{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;padding:6px 11px;cursor:pointer;
+  border:1px solid var(--rule-strong);border-radius:2px;background:transparent;color:var(--ink-soft);
+}
+.opt:hover{color:var(--ink);border-color:var(--ink-faint)}
+.opt[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.opt:focus-visible,#scrub:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+/* The 3D scene keeps its own dark look in both page themes. */
+#stage{position:relative;aspect-ratio:2/1;background:#10191c;overflow:hidden;color:#eef4f3}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+#stage canvas:active{cursor:grabbing}
+#stage::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 90px 12px rgba(255,59,48,.55);
+}
+#stage.fault::after{opacity:1}
+.hud{
+  position:absolute;left:0;right:0;bottom:0;padding:56px 18px 14px;pointer-events:none;
+  background:linear-gradient(transparent,rgba(9,15,17,.86));
+}
+.hud p{margin:0;max-width:none}
+#hud-state{font-family:Archivo,"Arial Narrow",sans-serif;font-size:clamp(21px,3.4vw,32px);font-weight:700;line-height:1.1}
+#hud-text{font-size:14.5px;line-height:1.4;margin-top:3px}
+#hud-event{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#a9b9b8;margin-top:4px;white-space:pre-wrap}
+.views{position:absolute;top:12px;right:12px;display:flex;gap:5px}
+.views .opt{background:rgba(11,18,20,.72);border-color:#4a5b5e;color:#c9d5d4}
+.views .opt:hover{color:#fff}
+.views .opt[aria-pressed="true"]{background:#e4eae9;border-color:#e4eae9;color:#12171b}
+#range-label{
+  position:absolute;left:0;top:0;padding:3px 8px;border-radius:2px;color:#12171b;white-space:nowrap;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500;pointer-events:none;
+}
+#no-webgl{position:absolute;inset:0;display:grid;place-items:center;max-width:none;margin:0;padding:20px;text-align:center}
+#no-webgl[hidden]{display:none}
+@media (max-width:720px){#stage{aspect-ratio:4/5}}
 
 .readouts{
   display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--rule);
@@ -121,6 +153,8 @@ header.masthead{padding:40px 0 34px}
   display:block;font-family:"IBM Plex Mono",monospace;font-size:17px;
   font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.35;
 }
+.readout .v.warn{color:var(--signal)}
+.readout .v.bad{color:var(--stop)}
 @media (max-width:720px){
   .readouts{grid-template-columns:repeat(2,1fr)}
   .readout{border-bottom:1px solid var(--rule)}
@@ -135,7 +169,11 @@ button.play{
   padding:7px 16px;cursor:pointer;letter-spacing:.06em;
 }
 button.play:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
-input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.timeline{flex:1;min-width:170px}
+#states{height:6px;border-radius:2px}
+#scrub{display:block;width:100%;margin:5px 0 0;accent-color:var(--accent)}
+.rates{display:flex;gap:4px}
+button.play{min-width:84px}
 .controls .hint{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-faint)}
 
 /* ---------- generic blocks ---------- */
@@ -143,6 +181,10 @@ input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
 .g3{grid-template-columns:repeat(3,1fr)}
 .g2{grid-template-columns:repeat(2,1fr)}
 @media (max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+@media (max-width:720px){
+  table{display:block;overflow-x:auto}
+  .grid>*,.g3>*,.g2>*{min-width:0}
+}
 
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:18px}
 .card p{margin-bottom:0;color:var(--ink-soft);font-size:14.5px}
@@ -196,6 +238,11 @@ ul.clean li{margin-bottom:7px;max-width:66ch}
 
 footer{border-top:1px solid var(--rule-strong);padding:28px 0 56px;color:var(--ink-faint);font-size:13.5px}
 footer a{color:var(--ink-soft)}
+
+@media (max-width:720px){
+  .bands .bar{height:auto;min-height:34px;flex-direction:column}
+  .bands .seg.e,.bands .seg.s,.bands .seg.w,.bands .seg.n{flex:none;min-height:30px}
+}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -203,19 +250,19 @@ footer a{color:var(--ink-soft)}
 
 <div class="wrap">
 
-<header class="masthead">
-  <p class="eyebrow">Technical assessment · AGV Engineer · Bosch CeaP/TEF</p>
-  <h1>A transport vehicle that knows<br>when not to move</h1>
-  <p class="lede">A simulated AGV that accepts a transport mission, follows a 40&nbsp;m plant route, reacts to obstacles in three graded bands, and latches into a safe state when a sensor, the battery or the drive motor says something is wrong.</p>
+<div class="langs" role="group" aria-label="Language / Idioma">
+  <button class="opt" data-lang="en" lang="en" aria-pressed="true">English</button>
+  <button class="opt" data-lang="es" lang="es" aria-pressed="false">Español</button>
+</div>
 
-  <div class="byline">
-    <strong>Itzel Hernández Vargas</strong>
-    <span>B.S. Robotics &amp; Digital Systems, Tecnológico de Monterrey</span>
-  </div>
+<header class="masthead">
+  <p class="eyebrow">Itzel Hernández</p>
+  <h1 data-t="top-1">A transport vehicle that knows<br>when not to move</h1>
+  <p data-t="top-2" class="lede">A software-only prototype of AGV control logic: no physical vehicle, simulated sensors. It accepts a transport mission, follows a 40&nbsp;m plant route, reacts to obstacles in three graded bands, and latches into a safe state when a sensor, the battery or the drive motor says something is wrong.</p>
 
   <div class="cta">
-    <a class="btn" href="https://github.com/itzelhdzzv/agv-technical-assessment">View the repository</a>
-    <a class="btn secondary" href="architecture.md">Architecture document</a>
+    <a data-t="top-3" class="btn" href="https://github.com/itzelhdzzv/agv-technical-assessment">View the repository</a>
+    <a data-t="top-4" class="btn secondary" href="architecture.md">Architecture document</a>
   </div>
 </header>
 
@@ -223,66 +270,93 @@ footer a{color:var(--ink-soft)}
 <section id="replay" style="border-top:0;padding-top:0">
   <div class="console">
     <div class="console-head">
-      <span class="title">Mission M-2027-0114 · scenario: obstacle · recorded telemetry</span>
+      <span class="title">Mission M-2027-0114 · recorded telemetry</span>
       <span class="badge nav" id="state-badge">NAVIGATING</span>
     </div>
 
-    <svg id="stage" viewBox="0 0 960 220" role="img"
-         aria-label="Replay of the AGV travelling a 40 metre route, slowing and stopping for an obstacle, then resuming">
-      <!-- painted by replay.js -->
-    </svg>
+    <div class="scenarios" role="group" aria-label="Scenario">
+      <button data-t="replay-1" class="opt" data-scenario="obstacle" aria-pressed="true">Obstacle</button>
+      <button data-t="replay-2" class="opt" data-scenario="nominal" aria-pressed="false">Nominal</button>
+      <button data-t="replay-3" class="opt" data-scenario="sensor_fault" aria-pressed="false">Sensor fault</button>
+      <button data-t="replay-4" class="opt" data-scenario="low_battery" aria-pressed="false">Low battery</button>
+      <button data-t="replay-5" class="opt" data-scenario="overheat" aria-pressed="false">Overheat</button>
+    </div>
+
+    <div id="stage" role="group" aria-label="3D replay of the AGV on its 40 metre warehouse route">
+      <!-- the 3D canvas is added by player.js -->
+      <p data-t="replay-6" id="no-webgl" hidden>This browser cannot show the 3D view. The readouts and the timeline below still play the recording.</p>
+      <span id="range-label" hidden></span>
+      <div class="views" role="group" aria-label="Camera">
+        <button data-t="replay-7" class="opt" data-view="follow" aria-pressed="true">Follow</button>
+        <button data-t="replay-8" class="opt" data-view="top" aria-pressed="false">Top</button>
+        <button data-t="replay-9" class="opt" data-view="onboard" aria-pressed="false">Onboard</button>
+      </div>
+      <div class="hud">
+        <p id="hud-state"></p>
+        <p id="hud-text"></p>
+        <p id="hud-event"></p>
+      </div>
+    </div>
 
     <div class="readouts">
-      <div class="readout"><span class="k">Position</span><span class="v" id="r-pos">0.00 m</span></div>
-      <div class="readout"><span class="k">Speed</span><span class="v" id="r-spd">1.20 m/s</span></div>
-      <div class="readout"><span class="k">Clearance</span><span class="v" id="r-lid">10.0 m</span></div>
-      <div class="readout"><span class="k">Battery</span><span class="v" id="r-bat">92.0 %</span></div>
-      <div class="readout"><span class="k">Motor temp</span><span class="v" id="r-tmp">38.0 °C</span></div>
+      <div class="readout"><span data-t="replay-10" class="k">Position</span><span class="v" id="r-pos">0.00 m</span></div>
+      <div class="readout"><span data-t="replay-11" class="k">Speed</span><span class="v" id="r-spd">1.20 m/s</span></div>
+      <div class="readout"><span data-t="replay-12" class="k">Clearance</span><span class="v" id="r-lid">10.0 m</span></div>
+      <div class="readout"><span data-t="replay-13" class="k">Battery</span><span class="v" id="r-bat">92.0 %</span></div>
+      <div class="readout"><span data-t="replay-14" class="k">Motor temp</span><span class="v" id="r-tmp">38.0 °C</span></div>
     </div>
 
     <div class="controls">
       <button class="play" id="play">PAUSE</button>
-      <input type="range" id="scrub" min="0" max="100" value="0" aria-label="Scrub through the mission">
+      <div class="timeline">
+        <div id="states" aria-hidden="true"></div>
+        <input type="range" id="scrub" min="0" max="100" value="0" aria-label="Scrub through the mission">
+      </div>
       <span class="hint" id="clock">t = 0.0 s</span>
+      <div class="rates" role="group" aria-label="Playback speed">
+        <button class="opt" data-rate="1" aria-pressed="false">1×</button>
+        <button class="opt" data-rate="2" aria-pressed="true">2×</button>
+        <button class="opt" data-rate="4" aria-pressed="false">4×</button>
+      </div>
     </div>
   </div>
-  <p class="section-note" style="margin-top:14px">Every frame above is a real line from <code>examples/telemetry.jsonl</code>, produced by <code>python src/main.py --scenario obstacle</code>. Nothing is re-enacted.</p>
+  <p data-t="replay-15" class="section-note" style="margin-top:14px" id="replay-note">This is a recording, not a live run. Position, speed, state, sensor values and events come from the logs in <code>examples/scenarios/</code>, produced by <code>src/main.py</code>; movement between two 0.1&nbsp;s cycles is interpolated. The warehouse, the robot arm and the operator are illustration. Drag the scene to look around.</p>
 </section>
 
 <!-- ============ PROBLEM ============ -->
 <section id="problem">
-  <p class="eyebrow">01 — The problem</p>
-  <h2>Moving material without anyone watching</h2>
-  <p>A plant needs to move a 180&nbsp;kg pallet of housings from the warehouse dock to assembly cell 3, repeatedly, with no operator driving. The vehicle has to receive a mission, follow a predefined route, notice what is in front of it, and refuse to keep going when something is wrong — all while telling the fleet manager where it is.</p>
-  <p>Most of that is straightforward. The part that decides whether the plant can trust the vehicle is the last one: <strong>what it does when a sensor stops answering.</strong></p>
+  <p data-t="problem-1" class="eyebrow">01 — The problem</p>
+  <h2 data-t="problem-2">Moving material without anyone watching</h2>
+  <p data-t="problem-3">A plant needs to move a 180&nbsp;kg pallet of housings from the warehouse dock to assembly cell 3, repeatedly, with no operator driving. The vehicle has to receive a mission, follow a predefined route, notice what is in front of it, and refuse to keep going when something is wrong — all while telling the fleet manager where it is.</p>
+  <p data-t="problem-4">Most of that is straightforward. The part that decides whether the plant can trust the vehicle is the last one: <strong>what it does when a sensor stops answering.</strong></p>
 
   <div class="grid g3" style="margin-top:22px">
-    <div class="card"><span class="n">Context</span><h3>Where this comes from</h3><p>In my final-year project I configured MiR250 navigation for a strawberry harvesting and packing cell — mapping, zones and transport routes between stations. This prototype models that vehicle's decision layer.</p></div>
-    <div class="card"><span class="n">Scope</span><h3>What is simulated</h3><p>Three sensors, a 10&nbsp;Hz control loop, a six-state machine, a latched safe state, and telemetry over MQTT, HTTP, JSON Lines or the console. No hardware required.</p></div>
-    <div class="card"><span class="n">Constraint</span><h3>Runs anywhere</h3><p>The core uses the Python standard library only. <code>pytest</code> and <code>paho-mqtt</code> are optional, needed for the test suite and the MQTT transport.</p></div>
+    <div class="card"><span data-t="problem-5" class="n">Context</span><h3 data-t="problem-6">Where this comes from</h3><p data-t="problem-7">In my final-year project I configured MiR250 navigation for a strawberry harvesting and packing cell — mapping, zones and transport routes between stations. This prototype models that vehicle's decision layer.</p></div>
+    <div class="card"><span data-t="problem-8" class="n">Scope</span><h3 data-t="problem-9">What is simulated</h3><p data-t="problem-10">Three sensors, a 10&nbsp;Hz control loop, a six-state machine, a latched safe state, and telemetry over MQTT, HTTP, JSON Lines or the console. No hardware required.</p></div>
+    <div class="card"><span data-t="problem-11" class="n">Constraint</span><h3 data-t="problem-12">Runs anywhere</h3><p data-t="problem-13">The core uses the Python standard library only. <code>pytest</code> and <code>paho-mqtt</code> are optional, needed for the test suite and the MQTT transport.</p></div>
   </div>
 </section>
 
 <!-- ============ ARCHITECTURE ============ -->
 <section id="architecture">
-  <p class="eyebrow">02 — Architecture</p>
-  <h2>Four modules, one direction of dependency</h2>
-  <p class="section-note">The controller performs no I/O at all. That single rule is what makes 43 tests run in 0.2&nbsp;s with no broker, no files and no timing — and it is why the safety logic can be inspected directly instead of inferred from logs.</p>
+  <p data-t="architecture-1" class="eyebrow">02 — Architecture</p>
+  <h2 data-t="architecture-2">Four modules, one direction of dependency</h2>
+  <p data-t="architecture-3" class="section-note">The controller performs no I/O at all. That single rule is what makes 45 tests run in 0.2&nbsp;s with no broker, no files and no timing — and it is why the safety logic can be inspected directly instead of inferred from logs.</p>
 
   <div class="scroll">
     <table>
-      <thead><tr><th>Module</th><th>Owns</th><th>Deliberately does not</th></tr></thead>
+      <thead><tr><th data-t="architecture-4">Module</th><th data-t="architecture-5">Owns</th><th data-t="architecture-6">Deliberately does not</th></tr></thead>
       <tbody>
-        <tr><td class="num">sensors.py</td><td>Simulation, validation, median filtering, fault injection</td><td>Know about states or missions</td></tr>
-        <tr><td class="num">controller.py</td><td>Mission handling, safety monitor, state machine, motion</td><td>Perform any input or output</td></tr>
-        <tr><td class="num">communication.py</td><td>Transports and MQTT topic layout</td><td>Know what the data means</td></tr>
-        <tr><td class="num">main.py</td><td>Wiring, scenarios, CLI, run summary</td><td>Contain control logic</td></tr>
+        <tr><td class="num">sensors.py</td><td data-t="architecture-7">Simulation, validation, median filtering, fault injection</td><td data-t="architecture-8">Know about states or missions</td></tr>
+        <tr><td class="num">controller.py</td><td data-t="architecture-9">Mission handling, safety monitor, state machine, motion</td><td data-t="architecture-10">Perform any input or output</td></tr>
+        <tr><td class="num">communication.py</td><td data-t="architecture-11">Transports and MQTT topic layout</td><td data-t="architecture-12">Know what the data means</td></tr>
+        <tr><td class="num">main.py</td><td data-t="architecture-13">Wiring, scenarios, CLI, run summary</td><td data-t="architecture-14">Contain control logic</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3 style="margin-top:28px">One control cycle, 10 times per second</h3>
-  <pre>sensors.read_all(ctx)      1. simulate raw value per sensor
+  <h3 data-t="architecture-15" style="margin-top:28px">One control cycle, 10 times per second</h3>
+  <pre data-t="architecture-cycle">sensors.read_all(ctx)      1. simulate raw value per sensor
                            2. validate   range · no-signal · stuck
                            3. filter     5-sample median
        │
@@ -293,14 +367,14 @@ controller.step(readings)  4. SAFETY first — can override any state
        │
        ▼
 bus.telemetry(status)      7. publish telemetry + events</pre>
-  <p style="margin-top:14px">Step 4 runs before step 5 on every cycle, unconditionally. Safety is not a branch inside navigation; navigation is what happens when safety has nothing to say.</p>
+  <p data-t="architecture-16" style="margin-top:14px">Step 4 runs before step 5 on every cycle, unconditionally. Safety is not a branch inside navigation; navigation is what happens when safety has nothing to say.</p>
 </section>
 
 <!-- ============ OBSTACLES ============ -->
 <section id="obstacles">
-  <p class="eyebrow">03 — Obstacle response</p>
-  <h2>Three bands, because one threshold is always wrong</h2>
-  <p class="section-note">A single stop distance either halts the vehicle constantly (set far) or too late (set near). Separating comfort from safety takes three.</p>
+  <p data-t="obstacles-1" class="eyebrow">03 — Obstacle response</p>
+  <h2 data-t="obstacles-2">Three bands, because one threshold is always wrong</h2>
+  <p data-t="obstacles-3" class="section-note">A single stop distance either halts the vehicle constantly (set far) or too late (set near). Separating comfort from safety takes three.</p>
 
   <div class="bands">
     <div class="bar">
@@ -314,279 +388,145 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
 
   <div class="grid g2" style="margin-top:22px">
     <div class="card">
-      <span class="n">Recoverable</span>
-      <h3>A person crossing the aisle is not a fault</h3>
-      <p><code>OBSTACLE_STOP</code> holds position and resumes by itself once the path clears. People walk in front of AGVs all day; treating that as a failure would make the vehicle unusable.</p>
+      <span data-t="obstacles-4" class="n">Recoverable</span>
+      <h3 data-t="obstacles-5">A person crossing the aisle is not a fault</h3>
+      <p data-t="obstacles-6"><code>OBSTACLE_STOP</code> holds position and resumes by itself once the path clears. People walk in front of AGVs all day; treating that as a failure would make the vehicle unusable.</p>
     </div>
     <div class="card">
-      <span class="n">Latched</span>
-      <h3>Below 0.6 m, the detection chain already failed</h3>
-      <p>At 1.2 m/s the vehicle cannot stop within 0.6 m. Arriving there means something upstream did not work, so the state latches and waits for a human rather than guessing.</p>
+      <span data-t="obstacles-7" class="n">Latched</span>
+      <h3 data-t="obstacles-8">Below 0.6 m, something unexpected happened</h3>
+      <p data-t="obstacles-9">The vehicle should already have stopped at 1.5 m. An obstacle this close was missed or appeared suddenly, so the state latches and waits for a human rather than guessing.</p>
     </div>
   </div>
 </section>
 
 <!-- ============ SAFE STATE ============ -->
 <section id="safety">
-  <p class="eyebrow">04 — Safe state</p>
-  <h2>What makes it a safe state and not a pause</h2>
+  <p data-t="safety-1" class="eyebrow">04 — Safe state</p>
+  <h2 data-t="safety-2">What makes it a safe state and not a pause</h2>
 
   <div class="scroll" style="margin-bottom:22px">
     <table>
-      <thead><tr><th>Trigger</th><th>Threshold</th><th>Rationale</th></tr></thead>
+      <thead><tr><th data-t="safety-3">Trigger</th><th data-t="safety-4">Threshold</th><th data-t="safety-5">Rationale</th></tr></thead>
       <tbody>
-        <tr><td>Obstacle extremely close</td><td class="num">≤ 0.6 m</td><td>Below the braking distance at cruise speed</td></tr>
-        <tr><td>Sensor invalid, consecutive</td><td class="num">5 cycles · 0.5 s</td><td>The vehicle is driving blind</td></tr>
-        <tr><td>Battery critically low</td><td class="num">≤ 12 %</td><td>Charge must remain for a controlled stop</td></tr>
-        <tr><td>Motor temperature</td><td class="num">≥ 85 °C</td><td>Thermal damage and fire risk</td></tr>
+        <tr><td data-t="safety-6">Obstacle extremely close</td><td class="num">≤ 0.6 m</td><td data-t="safety-7">Design assumption: too close to continue without a person</td></tr>
+        <tr><td data-t="safety-8">Sensor invalid, consecutive</td><td class="num">5 cycles · 0.5 s</td><td data-t="safety-9">The vehicle is driving blind</td></tr>
+        <tr><td data-t="safety-10">Battery critically low</td><td class="num">≤ 12 %</td><td data-t="safety-11">Charge must remain for a controlled stop</td></tr>
+        <tr><td data-t="safety-12">Motor temperature</td><td class="num">≥ 85 °C</td><td data-t="safety-13">Thermal damage and fire risk</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="grid g3">
-    <div class="card"><span class="n">Property 01</span><h3>Immediate</h3><p>Zero speed is commanded before any other logic runs in that cycle.</p></div>
-    <div class="card"><span class="n">Property 02</span><h3>Latched</h3><p>Conditions returning to normal do not restart the vehicle. Verified by driving 50 healthy cycles after the fault and asserting it stays stopped.</p></div>
-    <div class="card"><span class="n">Property 03</span><h3>Human-cleared</h3><p>Only <code>reset()</code> clears it, and the mission is discarded so a half-finished transport never resumes silently.</p></div>
+    <div class="card"><span data-t="safety-14" class="n">Property 01</span><h3 data-t="safety-15">Immediate</h3><p data-t="safety-16">Zero speed is commanded before any other logic runs in that cycle.</p></div>
+    <div class="card"><span data-t="safety-17" class="n">Property 02</span><h3 data-t="safety-18">Latched</h3><p data-t="safety-19">Conditions returning to normal do not restart the vehicle. Verified by driving 50 healthy cycles after the fault and asserting it stays stopped.</p></div>
+    <div class="card"><span data-t="safety-20" class="n">Property 03</span><h3 data-t="safety-21">Human-cleared</h3><p data-t="safety-22">Only <code>reset()</code> clears it, and the mission is discarded so a half-finished transport never resumes silently.</p></div>
   </div>
 
-  <h3 style="margin-top:28px">Why five cycles and not one</h3>
-  <p>Dropping a frame is normal on an industrial bus. Stopping a 180&nbsp;kg load every time one arrives late would make the vehicle useless, so the controller tolerates up to four consecutive invalid readings per sensor. Five is 0.5&nbsp;s of blindness, which at 1.2&nbsp;m/s is 0.6&nbsp;m of travel — exactly the emergency threshold. The tolerance and the braking distance are the same number on purpose.</p>
+  <h3 data-t="safety-23" style="margin-top:28px">Why five cycles and not one</h3>
+  <p data-t="safety-24">Dropping a frame is normal on an industrial bus. Stopping a 180&nbsp;kg load every time one arrives late would make the vehicle useless, so the controller tolerates up to four consecutive invalid readings per sensor. If the LiDAR is the one failing, the vehicle slows to 0.4&nbsp;m/s from the first missed reading, or stays stopped if it was stopped, and the fifth latches the safe state. These limits are design assumptions for this simulation, not measured braking distances; a real vehicle would need them validated with its load and speed.</p>
 </section>
 
 <!-- ============ RESULTS ============ -->
 <section id="results">
-  <p class="eyebrow">05 — Results</p>
-  <h2>Five scenarios, reproducible by seed</h2>
-  <p class="section-note">Every run is deterministic for a given <code>--seed</code>, so these numbers reproduce exactly from the committed code.</p>
+  <p data-t="results-1" class="eyebrow">05 — Results</p>
+  <h2 data-t="results-2">Five scenarios, reproducible by seed</h2>
+  <p data-t="results-3" class="section-note">Every run is deterministic for a given <code>--seed</code>, so these numbers reproduce exactly from the committed code.</p>
 
   <div class="scroll">
     <table>
-      <thead><tr><th>Scenario</th><th>Final state</th><th>Position</th><th>What happened</th></tr></thead>
+      <thead><tr><th data-t="results-4">Scenario</th><th data-t="results-5">Final state</th><th data-t="results-6">Position</th><th data-t="results-7">What happened</th></tr></thead>
       <tbody>
-        <tr><td class="num">nominal</td><td><span class="pill ok">ARRIVED</span></td><td class="num">40.0 / 40 m</td><td>Delivered in 33.3 s of simulated time</td></tr>
-        <tr><td class="num">obstacle</td><td><span class="pill ok">ARRIVED</span></td><td class="num">40.0 / 40 m</td><td>Slowed at 2.86 m, stopped at 1.49 m, resumed when cleared</td></tr>
-        <tr><td class="num">sensor_fault</td><td><span class="pill stop">EMERGENCY_STOP</span></td><td class="num">14.88 m · 37 %</td><td>LiDAR invalid for 5 consecutive cycles</td></tr>
-        <tr><td class="num">low_battery</td><td><span class="pill stop">EMERGENCY_STOP</span></td><td class="num">32.16 m · 80 %</td><td>Battery reached the 12 % limit</td></tr>
-        <tr><td class="num">overheat</td><td><span class="pill stop">EMERGENCY_STOP</span></td><td class="num">3.24 m · 8 %</td><td>Motor reached 85.2 °C</td></tr>
+        <tr><td class="num">nominal</td><td><span class="pill ok">ARRIVED</span></td><td class="num">40.0 / 40 m</td><td data-t="results-8">Delivered in 33.3 s of simulated time</td></tr>
+        <tr><td class="num">obstacle</td><td><span class="pill ok">ARRIVED</span></td><td class="num">40.0 / 40 m</td><td data-t="results-9">Slowed at 2.86 m, stopped at 1.49 m, resumed when cleared</td></tr>
+        <tr><td class="num">sensor_fault</td><td><span class="pill stop">EMERGENCY_STOP</span></td><td class="num">14.56 m · 36 %</td><td data-t="results-10">Slowed at the first missed LiDAR reading, stopped at the fifth</td></tr>
+        <tr><td class="num">low_battery</td><td><span class="pill stop">EMERGENCY_STOP</span></td><td class="num">32.16 m · 80 %</td><td data-t="results-11">Battery reached the 12 % limit</td></tr>
+        <tr><td class="num">overheat</td><td><span class="pill stop">EMERGENCY_STOP</span></td><td class="num">3.24 m · 8 %</td><td data-t="results-12">Motor reached 85.2 °C</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="grid g2" style="margin-top:22px">
     <div>
-      <h3>Telemetry, one line per cycle</h3>
+      <h3 data-t="results-13">Telemetry, one line per cycle (shortened)</h3>
       <pre>{
   "topic": "agv/agv-01/telemetry",
   "tick": 128,
   "state": "SLOWING",
-  "position_m": 15.36,
+  "position_m": 15.4,
   "speed_mps": 0.4,
-  "progress_pct": 38.4,
+  "progress_pct": 38.5,
   "next_waypoint": "CROSSING_B",
   "sensors": {
-    "lidar_front": {"value": 2.86, "status": "OK"},
-    "battery_soc": {"value": 91.2, "status": "OK"},
-    "motor_temp":  {"value": 64.3, "status": "OK"}
+    "lidar_front": {"value": 2.865, "status": "OK"},
+    "battery_soc": {"value": 91.227, "status": "OK"},
+    "motor_temp":  {"value": 64.351, "status": "OK"}
   }
 }</pre>
     </div>
     <div>
-      <h3>Test suite</h3>
+      <h3 data-t="results-14">Test suite</h3>
       <pre>$ pytest -q
-...........................................   [100%]
-43 passed in 0.21s</pre>
+.............................................   [100%]
+45 passed in 0.21s</pre>
       <ul class="clean" style="margin-top:14px">
-        <li><strong>30 controller tests</strong> — mission handling, navigation, the three obstacle bands, every safe-state trigger, latching, operator reset, reporting</li>
-        <li><strong>13 sensor tests</strong> — median filter behaviour, fault injection and recovery, range and stuck-signal detection, battery and thermal models</li>
-        <li>The two edge cases that shaped the design: <em>one dropped frame versus five</em>, and <em>healthy sensors must not restart a latched vehicle</em></li>
+        <li data-t="results-15"><strong>30 controller tests</strong> — mission handling, navigation, the three obstacle bands, every safe-state trigger, latching, operator reset, reporting</li>
+        <li data-t="results-16"><strong>15 sensor tests</strong> — median filter behaviour, fault injection and recovery, range and stuck-signal detection, battery and thermal models</li>
+        <li data-t="results-17">The two edge cases that shaped the design: <em>one dropped frame versus five</em>, and <em>healthy sensors must not restart a latched vehicle</em></li>
       </ul>
     </div>
   </div>
+
+  <h3 data-t="results-18" style="margin-top:28px">One test, up close</h3>
+  <p data-t="results-19">An obstacle at 0.3&nbsp;m triggers the emergency stop. Then every sensor reads healthy for 50 cycles, and the vehicle must still not move.</p>
+  <pre>def test_safe_state_is_latched(controller):
+    controller.accept_mission(MISSION)
+    controller.step(0, sensors(lidar=0.3))
+    assert controller.state is VehicleState.EMERGENCY_STOP
+
+    drive(controller, 50)   # everything healthy again
+    assert controller.state is VehicleState.EMERGENCY_STOP
+    assert controller.speed_mps == 0.0</pre>
 </section>
 
 <!-- ============ LIMITS ============ -->
 <section id="limits">
-  <p class="eyebrow">06 — Honest limits</p>
-  <h2>What this prototype does not do</h2>
+  <p data-t="limits-1" class="eyebrow">06 — Honest limits</p>
+  <h2 data-t="limits-2">What this prototype does not do</h2>
   <ul class="clean">
-    <li><strong>One-dimensional route.</strong> Position is distance along a predefined path, not an (x, y, θ) pose. No path planning, no localisation, no multi-vehicle traffic management.</li>
-    <li><strong>Simulated sensors.</strong> The noise and thermal models are plausible, not calibrated against a physical device.</li>
-    <li><strong>Static obstacles.</strong> A pedestrian walking toward the vehicle would need relative velocity and time-to-collision, not a fixed distance threshold.</li>
-    <li><strong>No charging behaviour.</strong> A low battery latches the safe state instead of routing to a charging dock.</li>
-    <li><strong>Fixed thresholds.</strong> Braking distances are constants rather than functions of current speed and load.</li>
-    <li><strong>Single vehicle.</strong> No mission queue, no deconfliction, and MQTT delivery is QoS 0 with no reconnection logic.</li>
+    <li data-t="limits-3"><strong>One-dimensional route.</strong> Position is distance along a predefined path, not an (x, y, θ) pose. No path planning, no localisation, no multi-vehicle traffic management.</li>
+    <li data-t="limits-4"><strong>Simulated sensors.</strong> The noise and thermal models are plausible, not calibrated against a physical device.</li>
+    <li data-t="limits-5"><strong>Static obstacles.</strong> A pedestrian walking toward the vehicle would need relative velocity and time-to-collision, not a fixed distance threshold.</li>
+    <li data-t="limits-6"><strong>No charging behaviour.</strong> A low battery latches the safe state instead of routing to a charging dock.</li>
+    <li data-t="limits-7"><strong>Fixed thresholds.</strong> The distances are chosen constants. They are not calculated from speed or load, and not validated on a real vehicle.</li>
+    <li data-t="limits-8"><strong>Single vehicle.</strong> No mission queue, no deconfliction, and MQTT delivery is QoS 0 with no reconnection logic, not yet tested against a live broker.</li>
   </ul>
 </section>
 
 <!-- ============ RUN ============ -->
 <section id="run">
-  <p class="eyebrow">07 — Run it</p>
-  <h2>Three commands</h2>
+  <p data-t="run-1" class="eyebrow">07 — Run it</p>
+  <h2 data-t="run-2">Three commands</h2>
   <pre>git clone https://github.com/itzelhdzzv/agv-technical-assessment.git
 cd agv-technical-assessment
 pip install -r requirements.txt
 
-python src/main.py --scenario obstacle     # the run replayed above
+python src/main.py --scenario obstacle     # the first run replayed above
 python src/main.py --list-scenarios        # all five
-pytest -v                                  # 43 tests</pre>
-  <p style="margin-top:16px">Publishing to a real broker: start Mosquitto, subscribe with <code>mosquitto_sub -t 'agv/#' -v</code>, then run with <code>--transport mqtt</code>.</p>
+pytest -v                                  # 45 tests</pre>
+  <p data-t="run-3" style="margin-top:16px">Publishing to a real broker: start Mosquitto, subscribe with <code>mosquitto_sub -t 'agv/#' -v</code>, then run with <code>--transport mqtt</code>.</p>
 </section>
 
 <footer>
-  <p style="margin:0">Built with Python, pytest and paho-mqtt · Page hosted on GitHub Pages · AI tools used during development are listed in the <a href="https://github.com/itzelhdzzv/agv-technical-assessment#9-ai-tools-used">repository README</a>.</p>
-  <p style="margin:8px 0 0">Itzel Hernández Vargas · <a href="https://linkedin.com/in/itzel-hdzv">LinkedIn</a></p>
+  <p data-t="footer-1" style="margin:0">Built with Python, pytest and paho-mqtt · Page hosted on GitHub Pages · AI tools used during development are listed in the <a href="https://github.com/itzelhdzzv/agv-technical-assessment#9-ai-tools-used">repository README</a>.</p>
+  <p data-t="footer-2" style="margin:8px 0 0">Itzel Hernández · <a href="https://linkedin.com/in/itzel-hdzv">LinkedIn</a></p>
 </footer>
 
 </div>
 
+<script src="vendor/three.min.js"></script>
 <script src="replay.js"></script>
-<script>
-(function(){
-  "use strict";
-  var SVG_NS = "http://www.w3.org/2000/svg";
-  var stage = document.getElementById("stage");
-  var ROUTE_M = 40, CLEAR_TICK = 220, OBSTACLE_M = 18;
-  var X0 = 70, X1 = 890, Y = 126;
-
-  var WAYPOINTS = [
-    {name:"WH_DOCK", m:0}, {name:"AISLE_A", m:12},
-    {name:"CROSSING_B", m:26}, {name:"ASSEMBLY_CELL_3", m:40}
-  ];
-
-  function x(m){ return X0 + (X1 - X0) * (m / ROUTE_M); }
-  function node(tag, attrs, parent){
-    var el = document.createElementNS(SVG_NS, tag);
-    for (var k in attrs) el.setAttribute(k, attrs[k]);
-    (parent || stage).appendChild(el);
-    return el;
-  }
-
-  /* ---- static scenery ---- */
-  node("rect", {x:X0, y:Y+16, width:X1-X0, height:10, fill:"var(--track)"});
-
-  WAYPOINTS.forEach(function(wp){
-    var wx = x(wp.m);
-    node("line", {x1:wx, y1:Y+10, x2:wx, y2:Y+34, stroke:"var(--rule-strong)", "stroke-width":2});
-    var label = node("text", {
-      x:wx, y:Y+52, "text-anchor":"middle", fill:"var(--ink-faint)",
-      "font-family":"IBM Plex Mono, monospace", "font-size":"10.5"
-    });
-    label.textContent = wp.name;
-    var dist = node("text", {
-      x:wx, y:Y+67, "text-anchor":"middle", fill:"var(--ink-faint)",
-      "font-family":"IBM Plex Mono, monospace", "font-size":"10"
-    });
-    dist.textContent = wp.m + " m";
-  });
-
-  /* threshold ring around the vehicle nose is drawn dynamically */
-  var obstacle = node("g", {});
-  node("rect", {x:x(OBSTACLE_M), y:Y-10, width:16, height:36, fill:"var(--signal)",
-                stroke:"var(--ink)", "stroke-width":1.5}, obstacle);
-  var obsLabel = node("text", {
-    x:x(OBSTACLE_M)+8, y:Y-20, "text-anchor":"middle", fill:"var(--ink-soft)",
-    "font-family":"IBM Plex Mono, monospace", "font-size":"10.5"
-  }, obstacle);
-  obsLabel.textContent = "PALLET";
-
-  var beam = node("line", {y1:Y+6, y2:Y+6, stroke:"var(--accent)", "stroke-width":2,
-                           "stroke-dasharray":"4 4", opacity:"0.85"});
-
-  var vehicle = node("g", {});
-  node("rect", {x:-34, y:Y-12, width:34, height:40, rx:2, fill:"var(--accent)"}, vehicle);
-  node("rect", {x:-30, y:Y-6, width:26, height:12, rx:1, fill:"var(--panel)", opacity:"0.9"}, vehicle);
-  node("circle", {cx:-26, cy:Y+30, r:5, fill:"var(--ink)"}, vehicle);
-  node("circle", {cx:-8, cy:Y+30, r:5, fill:"var(--ink)"}, vehicle);
-
-  var trail = node("rect", {x:X0, y:Y+16, width:0, height:10, fill:"var(--accent)", opacity:"0.35"});
-
-  var title = node("text", {
-    x:X0, y:40, fill:"var(--ink-faint)",
-    "font-family":"IBM Plex Mono, monospace", "font-size":"11", "letter-spacing":"1.4"
-  });
-  title.textContent = "ROUTE dock-to-assembly — 40 m";
-
-  var stateText = node("text", {
-    x:X0, y:68, fill:"var(--ink)",
-    "font-family":"Archivo, sans-serif", "font-size":"24", "font-weight":"600"
-  });
-
-  var eventText = node("text", {
-    x:X0, y:90, fill:"var(--ink-soft)",
-    "font-family":"IBM Plex Sans, sans-serif", "font-size":"13"
-  });
-
-  /* ---- playback ---- */
-  var BADGE = {
-    NAVIGATING:["nav","Cruising at 1.2 m/s, path clear"],
-    SLOWING:["slow","Obstacle within 3.0 m — reduced to 0.4 m/s"],
-    OBSTACLE_STOP:["stop","Obstacle within 1.5 m — holding position"],
-    ARRIVED:["done","Pallet delivered at ASSEMBLY_CELL_3"],
-    EMERGENCY_STOP:["stop","Safe state — latched until an operator resets"],
-    IDLE:["nav","Waiting for a mission"]
-  };
-
-  var badge = document.getElementById("state-badge");
-  var rPos = document.getElementById("r-pos"), rSpd = document.getElementById("r-spd");
-  var rLid = document.getElementById("r-lid"), rBat = document.getElementById("r-bat");
-  var rTmp = document.getElementById("r-tmp"), clock = document.getElementById("clock");
-  var scrub = document.getElementById("scrub"), playBtn = document.getElementById("play");
-
-  scrub.max = REPLAY.length - 1;
-  var frame = 0, timer = null;
-
-  function draw(i){
-    var f = REPLAY[i];
-    var tick = f[0], state = f[1], pos = f[2], spd = f[3], lid = f[4], bat = f[5], tmp = f[6];
-
-    vehicle.setAttribute("transform", "translate(" + x(pos) + ",0)");
-    trail.setAttribute("width", Math.max(0, x(pos) - X0));
-
-    var visible = tick < CLEAR_TICK;
-    obstacle.setAttribute("opacity", visible ? "1" : "0.12");
-
-    var reach = Math.min(lid, 10);
-    beam.setAttribute("x1", x(pos));
-    beam.setAttribute("x2", x(Math.min(ROUTE_M, pos + reach)));
-
-    var meta = BADGE[state] || ["nav", ""];
-    badge.className = "badge " + meta[0];
-    badge.textContent = state;
-    stateText.textContent = state.replace("_", " ");
-    eventText.textContent = meta[1];
-
-    rPos.textContent = pos.toFixed(2) + " m";
-    rSpd.textContent = spd.toFixed(2) + " m/s";
-    rLid.textContent = (lid >= 9.9 ? "clear" : lid.toFixed(2) + " m");
-    rBat.textContent = bat.toFixed(1) + " %";
-    rTmp.textContent = tmp.toFixed(1) + " °C";
-    clock.textContent = "t = " + (tick * 0.1).toFixed(1) + " s";
-    scrub.value = i;
-  }
-
-  function step(){
-    frame = (frame + 1) % REPLAY.length;
-    draw(frame);
-  }
-  function play(){
-    if (timer) return;
-    timer = setInterval(step, 55);
-    playBtn.textContent = "PAUSE";
-  }
-  function pause(){
-    clearInterval(timer); timer = null;
-    playBtn.textContent = "PLAY";
-  }
-
-  playBtn.addEventListener("click", function(){ timer ? pause() : play(); });
-  scrub.addEventListener("input", function(){
-    pause(); frame = parseInt(scrub.value, 10); draw(frame);
-  });
-
-  draw(0);
-  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (still) { playBtn.textContent = "PLAY"; } else { play(); }
-})();
-</script>
+<script src="es.js"></script>
+<script src="player.js"></script>
 </body>
 </html>

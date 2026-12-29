@@ -83,6 +83,7 @@ stateDiagram-v2
     SLOWING --> OBSTACLE_STOP: clearance <= 1.5 m
     OBSTACLE_STOP --> NAVIGATING: path clear
     SLOWING --> NAVIGATING: path clear
+    NAVIGATING --> SLOWING: LiDAR reading missed
     NAVIGATING --> ARRIVED: position >= route length
     NAVIGATING --> EMERGENCY_STOP: fault
     SLOWING --> EMERGENCY_STOP: fault
@@ -95,7 +96,7 @@ stateDiagram-v2
 |-------|-------|---------|
 | `IDLE` | 0.0 m/s | Parked, waiting for a mission |
 | `NAVIGATING` | 1.2 m/s | Cruising, path clear |
-| `SLOWING` | 0.4 m/s | Obstacle detected ahead, reduced speed |
+| `SLOWING` | 0.4 m/s | Obstacle ahead or LiDAR reading missed, reduced speed |
 | `OBSTACLE_STOP` | 0.0 m/s | Obstacle too close, holding position, will resume |
 | `ARRIVED` | 0.0 m/s | Mission delivered |
 | `EMERGENCY_STOP` | 0.0 m/s | **Safe state**, latched until an operator resets |
@@ -113,8 +114,12 @@ late (if set near). Three bands separate *comfort* from *safety*:
 ```
 
 `OBSTACLE_STOP` is recoverable because a person crossing the aisle is a normal
-event, not a fault. Below 0.6 m the vehicle could not have stopped in time,
-which means the detection chain failed, so that case latches.
+event, not a fault. Below 0.6 m the vehicle should already have stopped, so the
+obstacle was missed or appeared suddenly, and that case latches.
+
+The three distances are fixed design assumptions for this simulation. They are
+not calculated from speed, load or deceleration, and they are not validated
+braking distances; a real vehicle would need that.
 
 ## 5. Safe state
 
@@ -122,7 +127,7 @@ which means the detection chain failed, so that case latches.
 
 | Condition | Threshold | Rationale |
 |-----------|-----------|-----------|
-| Obstacle extremely close | <= 0.6 m | Below the braking distance |
+| Obstacle extremely close | <= 0.6 m | Design assumption: too close to continue without a person |
 | Sensor invalid for N cycles | 5 cycles (0.5 s) | Driving blind |
 | Battery critically low | <= 12 % | Must retain charge for a controlled stop |
 | Motor temperature | >= 85 C | Thermal damage / fire risk |
@@ -138,8 +143,9 @@ Three properties make this a real safe state rather than a pause:
 A single bad reading does **not** trigger it: the controller tolerates up to 4
 consecutive invalid cycles per sensor. Dropping a frame is normal on an
 industrial bus; stopping a 180 kg load for every dropped frame would make the
-vehicle useless. Five consecutive failures is 0.5 s of blindness, which at
-1.2 m/s is 0.6 m of travel - exactly the emergency threshold.
+vehicle useless. While the LiDAR is the sensor failing, the vehicle does not keep
+cruising: it slows to 0.4 m/s from the first missed reading, or stays stopped if
+it was stopped, and the fifth consecutive failure latches the safe state.
 
 ## 6. Data processing
 
@@ -168,7 +174,7 @@ window fills. This is visible in `test_lidar_distance_shrinks_as_the_vehicle_app
 | `communication.py` | Transports and topic naming | Know what the data means |
 | `main.py` | Wiring, scenarios, CLI, summary output | Contain control logic |
 
-The controller performing no I/O is what makes the 43 tests fast and
+The controller performing no I/O is what makes the 45 tests fast and
 deterministic: they feed it synthetic readings and inspect the resulting state.
 
 ## 8. Communication
@@ -187,15 +193,15 @@ Telemetry payload, one line of `examples/telemetry.jsonl`:
   "tick": 128,
   "state": "SLOWING",
   "mission_id": "M-2027-0114",
-  "position_m": 15.36,
+  "position_m": 15.4,
   "speed_mps": 0.4,
-  "progress_pct": 38.4,
+  "progress_pct": 38.5,
   "next_waypoint": "CROSSING_B",
   "fault_reason": null,
   "sensors": {
-    "lidar_front": {"name": "lidar_front", "value": 2.86, "raw": 2.85, "unit": "m", "status": "OK"},
-    "battery_soc": {"name": "battery_soc", "value": 91.2, "raw": 91.2, "unit": "%", "status": "OK"},
-    "motor_temp":  {"name": "motor_temp",  "value": 64.3, "raw": 64.4, "unit": "C", "status": "OK"}
+    "lidar_front": {"name": "lidar_front", "value": 2.865, "raw": 2.626, "unit": "m", "status": "OK"},
+    "battery_soc": {"name": "battery_soc", "value": 91.227, "raw": 91.256, "unit": "%", "status": "OK"},
+    "motor_temp":  {"name": "motor_temp",  "value": 64.351, "raw": 64.618, "unit": "C", "status": "OK"}
   }
 }
 ```

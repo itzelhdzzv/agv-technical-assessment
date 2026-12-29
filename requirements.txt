@@ -5,4 +5,4 @@
 pytest>=7.0
 
 # MQTT transport: python src/main.py --transport mqtt
-paho-mqtt>=1.6
+paho-mqtt>=1.6,<2
