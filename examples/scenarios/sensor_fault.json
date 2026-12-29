@@ -16,9 +16,9 @@
     "fault_reason": "Sensor 'lidar_front' invalid for 5 consecutive cycles (NO_SIGNAL)",
     "ticks_executed": 125,
     "simulated_seconds": 12.5,
-    "final_position_m": 14.88,
-    "distance_travelled_m": 14.88,
-    "progress_pct": 37.2,
+    "final_position_m": 14.56,
+    "distance_travelled_m": 14.56,
+    "progress_pct": 36.4,
     "mission_completed": false
   }
 }

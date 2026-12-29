@@ -176,6 +176,27 @@ def test_single_invalid_reading_is_tolerated(controller: AGVController) -> None:
     assert controller.state is not VehicleState.EMERGENCY_STOP
 
 
+def test_slows_down_from_the_first_failed_lidar_reading(controller: AGVController) -> None:
+    controller.accept_mission(MISSION)
+    controller.step(0, sensors())
+    assert controller.speed_mps == SafetyLimits().cruise_speed_mps
+
+    controller.step(1, sensors(lidar_status=SensorStatus.NO_SIGNAL))
+    assert controller.state is VehicleState.SLOWING
+    assert controller.speed_mps == SafetyLimits().slow_speed_mps
+
+
+def test_stopped_vehicle_does_not_move_on_a_failed_lidar_reading(controller: AGVController) -> None:
+    """Losing sight of an obstacle does not mean that the obstacle left."""
+    controller.accept_mission(MISSION)
+    controller.step(0, sensors(lidar=1.0))
+    assert controller.state is VehicleState.OBSTACLE_STOP
+
+    controller.step(1, sensors(lidar_status=SensorStatus.NO_SIGNAL))
+    assert controller.state is VehicleState.OBSTACLE_STOP
+    assert controller.speed_mps == 0.0
+
+
 def test_sustained_invalid_readings_trigger_the_safe_state(controller: AGVController) -> None:
     controller.accept_mission(MISSION)
     drive(controller, SafetyLimits().max_invalid_ticks,

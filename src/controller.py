@@ -86,7 +86,11 @@ class Mission:
 
 @dataclass(frozen=True)
 class SafetyLimits:
-    """Every threshold the controller uses, in one auditable place."""
+    """Every threshold the controller uses, in one auditable place.
+
+    These are fixed design assumptions for the simulation. They are not
+    computed from speed or load, nor validated against a real vehicle.
+    """
 
     slow_distance_m: float = 3.0
     stop_distance_m: float = 1.5
@@ -244,10 +248,17 @@ class AGVController:
 
         previous = self.state
 
-        if clearance is not None and clearance <= self.limits.stop_distance_m:
+        if clearance is None:
+            # Blind for this cycle: never speed up. A stopped vehicle stays
+            # stopped; a moving one slows down until the LiDAR answers again
+            # or _check_safety latches the safe state.
+            if self.state is not VehicleState.OBSTACLE_STOP:
+                self.state = VehicleState.SLOWING
+                self.speed_mps = self.limits.slow_speed_mps
+        elif clearance <= self.limits.stop_distance_m:
             self.state = VehicleState.OBSTACLE_STOP
             self.speed_mps = 0.0
-        elif clearance is not None and clearance <= self.limits.slow_distance_m:
+        elif clearance <= self.limits.slow_distance_m:
             self.state = VehicleState.SLOWING
             self.speed_mps = self.limits.slow_speed_mps
         else:
@@ -271,7 +282,7 @@ class AGVController:
                            f"Motor temperature {temp.value:.1f} C")
 
     def _log_transition(self, previous: VehicleState, clearance: Optional[float]) -> None:
-        detail = "path clear" if clearance is None else f"clearance {clearance:.2f} m"
+        detail = "no LiDAR reading" if clearance is None else f"clearance {clearance:.2f} m"
         severity = "WARNING" if self.state is VehicleState.OBSTACLE_STOP else "INFO"
         self._log(severity, "STATE_CHANGE",
                   f"{previous.value} -> {self.state.value} ({detail})")
