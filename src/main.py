@@ -1,4 +1,4 @@
-"""Runs one simulated AGV mission."""
+"""Command-line entry point: scenarios and the simulation loop."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ SCENARIOS: Dict[str, str] = {
 def build_world(scenario: str, seed: int) -> Tuple[SensorArray, List[Tuple[float, float]]]:
     rng = random.Random(seed)
 
-    # (position_m, length_m)
+    # (start_m, length_m) along the route
     obstacles: List[Tuple[float, float]] = []
     battery_start, drain = 92.0, 0.05
     ambient = 38.0
@@ -120,7 +120,7 @@ def run(scenario: str = "nominal", max_ticks: int = 600, seed: int = 42,
         ctx.speed_mps = controller.speed_mps
         ctx.distance_travelled_m = controller.distance_travelled_m
 
-        # The pallet is removed 60 cycles after the stop
+        # An operator removes the pallet 6 s after the vehicle stops.
         if (scenario == "obstacle" and obstacle_cleared_at is None
                 and controller.state is VehicleState.OBSTACLE_STOP):
             obstacle_cleared_at = tick + 60

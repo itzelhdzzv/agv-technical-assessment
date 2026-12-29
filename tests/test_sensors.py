@@ -1,4 +1,4 @@
-"""Tests for simulation, validation and filtering of sensor data."""
+"""Simulation, validation and filtering tests."""
 
 from __future__ import annotations
 

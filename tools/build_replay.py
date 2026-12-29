@@ -1,4 +1,4 @@
-"""Converts the scenario logs into docs/replay.js."""
+"""Converts the recorded scenario logs into docs/replay.js for the web page."""
 
 from __future__ import annotations
 

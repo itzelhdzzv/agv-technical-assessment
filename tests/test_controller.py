@@ -1,4 +1,4 @@
-"""Tests for the state machine and the safety logic."""
+"""State machine and safety tests, driven by synthetic readings."""
 
 from __future__ import annotations
 

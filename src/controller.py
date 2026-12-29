@@ -1,4 +1,7 @@
-"""Mission handling, state machine and safety logic for the AGV."""
+"""Mission handling, state machine and safety logic.
+
+No I/O here, so the controller can be tested with plain sensor readings.
+"""
 
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ class Waypoint:
 
 @dataclass(frozen=True)
 class Route:
-    """Predefined path, as distance along a track."""
+    """Predefined one-dimensional path; positions are metres from the start."""
 
     name: str
     waypoints: List[Waypoint]
@@ -58,7 +61,7 @@ class Mission:
 
 @dataclass(frozen=True)
 class SafetyLimits:
-    """Fixed design assumptions, not validated on a real vehicle."""
+    """Design assumptions for the simulation, not validated braking distances."""
 
     slow_distance_m: float = 3.0
     stop_distance_m: float = 1.5
@@ -90,7 +93,7 @@ class Event:
 
 
 class AGVController:
-    """State machine and safety. step() runs once per cycle."""
+    """Runs one control cycle per step() call; safety is checked before navigation."""
 
     def __init__(self, limits: Optional[SafetyLimits] = None, dt_s: float = 0.1) -> None:
         self.limits = limits or SafetyLimits()
@@ -124,7 +127,7 @@ class AGVController:
         return True
 
     def reset(self) -> None:
-        """Operator clears the safe state."""
+        """Operator acknowledgement, the only way out of EMERGENCY_STOP."""
         if self.state is not VehicleState.EMERGENCY_STOP:
             return
         self._log("INFO", "RESET", f"Safe state cleared (was: {self.fault_reason})")
@@ -147,11 +150,11 @@ class AGVController:
         return self.status()
 
     def _check_safety(self, readings: Dict[str, SensorReading]) -> Optional[str]:
-        """Return the fault reason, or None if it is safe."""
+        """Return the first active fault, or None."""
         if self.state is VehicleState.EMERGENCY_STOP:
             return None
 
-        # 1. Sensors
+        # Isolated bad samples are tolerated; a sustained run is a fault.
         for name, reading in readings.items():
             if reading.is_valid:
                 self._invalid_streak[name] = 0
@@ -162,19 +165,16 @@ class AGVController:
                 return (f"Sensor '{name}' invalid for {streak} consecutive cycles "
                         f"({reading.status.value})")
 
-        # 2. Obstacle
         lidar = readings.get("lidar_front")
         if lidar is not None and lidar.is_valid and lidar.value is not None:
             if lidar.value <= self.limits.emergency_distance_m:
                 return f"Obstacle at {lidar.value:.2f} m (emergency threshold)"
 
-        # 3. Battery
         battery = readings.get("battery_soc")
         if battery is not None and battery.is_valid and battery.value is not None:
             if battery.value <= self.limits.battery_critical_pct:
                 return f"Battery critically low ({battery.value:.1f} %)"
 
-        # 4. Motor temperature
         temp = readings.get("motor_temp")
         if temp is not None and temp.is_valid and temp.value is not None:
             if temp.value >= self.limits.temp_critical_c:
@@ -205,7 +205,8 @@ class AGVController:
         previous = self.state
 
         if clearance is None:
-            # No LiDAR reading: slow down, or stay stopped
+            # Losing the LiDAR does not mean the path is clear: never speed up,
+            # and stay stopped if already waiting for an obstacle.
             if self.state is not VehicleState.OBSTACLE_STOP:
                 self.state = VehicleState.SLOWING
                 self.speed_mps = self.limits.slow_speed_mps
@@ -279,7 +280,6 @@ class AGVController:
         self._events.append(Event(self.tick, severity, code, message))
 
     def _log_once(self, severity: str, code: str, message: str) -> None:
-        """Log each warning only once."""
         if any(e.code == code for e in self._events):
             return
         if not hasattr(self, "_seen_codes"):

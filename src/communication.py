@@ -1,4 +1,4 @@
-"""Telemetry transport layer."""
+"""Interchangeable telemetry transports: console, file, MQTT and HTTP."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ class Publisher:
         raise NotImplementedError
 
     def close(self) -> None:
-        """Release resources, if any."""
+        """Release the connection or file. Optional for subclasses."""
 
 
 class ConsolePublisher(Publisher):
@@ -91,8 +91,6 @@ class HttpPublisher(Publisher):
 
 
 class CompositePublisher(Publisher):
-    """Sends each message to several transports."""
-
     def __init__(self, publishers: List[Publisher]) -> None:
         self.publishers = publishers
 
@@ -106,7 +104,7 @@ class CompositePublisher(Publisher):
 
 
 class TelemetryBus:
-    """Builds the topic names."""
+    """Publishes on agv/{vehicle_id}/telemetry, /events and /mission."""
 
     def __init__(self, publisher: Publisher, vehicle_id: str = "agv-01") -> None:
         self.publisher = publisher

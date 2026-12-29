@@ -66,7 +66,7 @@ a{color:var(--accent);text-underline-offset:3px}
 }
 .section-note{color:var(--ink-soft);margin-bottom:22px;max-width:66ch}
 
-/* ---------- masthead ---------- */
+/* masthead */
 .langs{display:flex;justify-content:flex-end;gap:6px;padding-top:16px}
 header.masthead{padding:24px 0 34px}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
@@ -79,7 +79,7 @@ header.masthead{padding:24px 0 34px}
 .btn:hover{filter:brightness(1.1)}
 .btn:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 
-/* ---------- replay ---------- */
+/* replay */
 .console{
   background:var(--panel);border:1px solid var(--rule);border-radius:3px;
   box-shadow:0 1px 2px rgba(0,0,0,.05),0 20px 40px -32px rgba(0,0,0,.45);
@@ -176,7 +176,7 @@ button.play:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 button.play{min-width:84px}
 .controls .hint{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-faint)}
 
-/* ---------- generic blocks ---------- */
+/* generic blocks */
 .grid{display:grid;gap:18px}
 .g3{grid-template-columns:repeat(3,1fr)}
 .g2{grid-template-columns:repeat(2,1fr)}
@@ -266,7 +266,7 @@ footer a{color:var(--ink-soft)}
   </div>
 </header>
 
-<!-- ============ REPLAY ============ -->
+<!-- REPLAY -->
 <section id="replay" style="border-top:0;padding-top:0">
   <div class="console">
     <div class="console-head">
@@ -323,7 +323,7 @@ footer a{color:var(--ink-soft)}
   <p data-t="replay-15" class="section-note" style="margin-top:14px" id="replay-note">This is a recording, not a live run. Position, speed, state, sensor values and events come from the logs in <code>examples/scenarios/</code>, produced by <code>src/main.py</code>; movement between two 0.1&nbsp;s cycles is interpolated. The warehouse, the robot arm and the operator are illustration. Drag the scene to look around.</p>
 </section>
 
-<!-- ============ PROBLEM ============ -->
+<!-- PROBLEM -->
 <section id="problem">
   <p data-t="problem-1" class="eyebrow">01 — The problem</p>
   <h2 data-t="problem-2">Moving material without anyone watching</h2>
@@ -337,7 +337,7 @@ footer a{color:var(--ink-soft)}
   </div>
 </section>
 
-<!-- ============ ARCHITECTURE ============ -->
+<!-- ARCHITECTURE -->
 <section id="architecture">
   <p data-t="architecture-1" class="eyebrow">02 — Architecture</p>
   <h2 data-t="architecture-2">Four modules, one direction of dependency</h2>
@@ -370,7 +370,7 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
   <p data-t="architecture-16" style="margin-top:14px">Step 4 runs before step 5 on every cycle, unconditionally. Safety is not a branch inside navigation; navigation is what happens when safety has nothing to say.</p>
 </section>
 
-<!-- ============ OBSTACLES ============ -->
+<!-- OBSTACLES -->
 <section id="obstacles">
   <p data-t="obstacles-1" class="eyebrow">03 — Obstacle response</p>
   <h2 data-t="obstacles-2">Three bands, because one threshold is always wrong</h2>
@@ -400,7 +400,7 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
   </div>
 </section>
 
-<!-- ============ SAFE STATE ============ -->
+<!-- SAFE STATE -->
 <section id="safety">
   <p data-t="safety-1" class="eyebrow">04 — Safe state</p>
   <h2 data-t="safety-2">What makes it a safe state and not a pause</h2>
@@ -427,7 +427,7 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
   <p data-t="safety-24">Dropping a frame is normal on an industrial bus. Stopping a 180&nbsp;kg load every time one arrives late would make the vehicle useless, so the controller tolerates up to four consecutive invalid readings per sensor. If the LiDAR is the one failing, the vehicle slows to 0.4&nbsp;m/s from the first missed reading, or stays stopped if it was stopped, and the fifth latches the safe state. These limits are design assumptions for this simulation, not measured braking distances; a real vehicle would need them validated with its load and speed.</p>
 </section>
 
-<!-- ============ RESULTS ============ -->
+<!-- RESULTS -->
 <section id="results">
   <p data-t="results-1" class="eyebrow">05 — Results</p>
   <h2 data-t="results-2">Five scenarios, reproducible by seed</h2>

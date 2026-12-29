@@ -1,4 +1,4 @@
-/* Spanish text. Line n of each list replaces data-t="section-n" in index.html. */
+/* Spanish text for the page. Item n of a section replaces data-t="section-n". */
 window.ES = {
   page: {
     top: [
@@ -115,7 +115,7 @@ bus.telemetry(status)      7. envía datos y eventos`,
     "PAUSE": "PAUSA", "PLAY": "VER", "REPLAY": "REPETIR",
     "recorded telemetry": "datos grabados"
   },
-  /* reasons that carry a number */
+  /* Messages that contain a number. */
   patterns: [
     [/^LiDAR not answering: failed reading (\d) of 5$/, "El LiDAR no responde: lectura fallida $1 de 5"],
     [/^Battery critically low \((.*)\)$/, "Batería demasiado baja ($1)"],

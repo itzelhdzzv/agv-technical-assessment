@@ -1,4 +1,4 @@
-"""Simulated sensors: simulate, validate and filter."""
+"""Simulated sensors with validation, filtering and fault injection."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ class Fault:
 
 
 class MedianFilter:
-    """Sliding median: ignores single spikes."""
+    """Sliding median. Unlike an average, it discards a single spike completely."""
 
     def __init__(self, window: int = 5) -> None:
         if window % 2 == 0:
@@ -77,7 +77,7 @@ class MedianFilter:
 
 
 class SimulatedSensor:
-    """Base class for every sensor."""
+    """Simulates a raw value, validates it, then filters it."""
 
     def __init__(
         self,
@@ -146,7 +146,8 @@ class SimulatedSensor:
         if not (self.min_valid <= raw <= self.max_valid):
             return SensorStatus.OUT_OF_RANGE
 
-        # A value that never changes means a frozen sensor
+        # Real readings always carry some noise, so a constant value means
+        # the sensor or its bus has frozen.
         if self._last_raw is not None and abs(raw - self._last_raw) < 1e-9:
             self._repeat_count += 1
         else:
@@ -158,7 +159,7 @@ class SimulatedSensor:
 
 
 class LidarSensor(SimulatedSensor):
-    """Distance in metres to the nearest obstacle ahead."""
+    """Distance to the nearest obstacle ahead, capped at MAX_RANGE_M."""
 
     MAX_RANGE_M = 10.0
 
@@ -204,8 +205,6 @@ class BatterySensor(SimulatedSensor):
 
 
 class MotorTemperatureSensor(SimulatedSensor):
-    """Drive motor temperature."""
-
     def __init__(self, ambient_c: float = 38.0, rng: Optional[random.Random] = None) -> None:
         super().__init__(
             name="motor_temp",
@@ -219,7 +218,7 @@ class MotorTemperatureSensor(SimulatedSensor):
         self._temp = ambient_c
 
     def _simulate(self, ctx: VehicleContext) -> float:
-        # Heats while driving, cools when stopped
+        # First-order model: approaches a target that depends on speed.
         target = self.ambient_c + 22.0 * ctx.speed_mps
         self._temp += (target - self._temp) * 0.08
         return self._temp

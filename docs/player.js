@@ -75,7 +75,7 @@
     g.rotateX(-Math.PI / 2);
     return g;
   }
-  /* Same "random" layout on every visit. */
+  /* Seeded generator, so the warehouse looks the same on every visit. */
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -230,7 +230,7 @@
     add(load, new THREE.CylinderGeometry(0.075, 0.075, 0.01, 20), bore, x, y, z + 0.156, false).rotation.x = Math.PI / 2;
   }
 
-  /* safety bands on the floor: exactly the limits in controller.py */
+  /* Keep these bands in sync with SafetyLimits in controller.py. */
   const bands = [
     { from: 0.0, to: 0.6, color: 0xff3b30, on: (d) => d <= 0.6 },
     { from: 0.6, to: 1.5, color: 0xff6b3d, on: (d) => d > 0.6 && d <= 1.5 },
@@ -293,7 +293,8 @@
   const pole = box(jack, 0.05, 0.95, 0.05, jackRed, 0, 0.56, -0.55); pole.rotation.x = 0.28;
   box(jack, 0.5, 0.2, 0.18, jackRed, 0, 0.14, -0.7);
 
-  /* Illustration: the pallet leaves when the log says the path is clear. */
+  /* The log only records when the path clears; the operator's walk is timed
+     backwards from that cycle. */
   function drawObstacle(tick, present, clearedTick) {
     blocker.visible = person.visible = present;
     if (!present) return;
@@ -334,7 +335,7 @@
     snap = false;
   }
 
-  /* Drawing one instant */
+  /* Frame rendering */
   let name = "obstacle", run = REPLAYS[name], clearedTick = null, obstaclePresent = false;
   let time = 0, playing = false, rate = 2;
   const CYAN = linear(0x55c8e8), RED = linear(0xff3b30);

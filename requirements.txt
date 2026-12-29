@@ -1,5 +1,5 @@
-# Optional: tests
+# Optional: test suite
 pytest>=7.0
 
-# Optional: MQTT
+# Optional: --transport mqtt (2.x changed the Client constructor)
 paho-mqtt>=1.6,<2
