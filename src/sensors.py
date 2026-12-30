@@ -203,6 +203,14 @@ class BatterySensor(SimulatedSensor):
         level = self.initial_pct - self.drain_per_m * ctx.distance_travelled_m
         return max(0.0, min(100.0, level))
 
+    def _apply_noise(self, value: float) -> float:
+        # Noise must not push a full or empty battery out of range. The excess is
+        # reflected, not clipped: a clipped value repeats and would look STUCK.
+        noisy = super()._apply_noise(value)
+        if noisy > self.max_valid:
+            return 2 * self.max_valid - noisy
+        return abs(noisy)
+
 
 class MotorTemperatureSensor(SimulatedSensor):
     def __init__(self, ambient_c: float = 38.0, rng: Optional[random.Random] = None) -> None:

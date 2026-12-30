@@ -341,7 +341,7 @@ footer a{color:var(--ink-soft)}
 <section id="architecture">
   <p data-t="architecture-1" class="eyebrow">02 — Architecture</p>
   <h2 data-t="architecture-2">Four modules, one direction of dependency</h2>
-  <p data-t="architecture-3" class="section-note">The controller performs no I/O at all. That single rule is what makes 46 tests run in 0.2&nbsp;s with no broker, no files and no timing — and it is why the safety logic can be inspected directly instead of inferred from logs.</p>
+  <p data-t="architecture-3" class="section-note">The controller performs no I/O at all. That single rule is what makes 54 tests run in about a second with no broker, no files and no timing — and it is why the safety logic can be inspected directly instead of inferred from logs.</p>
 
   <div class="scroll">
     <table>
@@ -410,7 +410,7 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
       <thead><tr><th data-t="safety-3">Trigger</th><th data-t="safety-4">Threshold</th><th data-t="safety-5">Rationale</th></tr></thead>
       <tbody>
         <tr><td data-t="safety-6">Obstacle extremely close</td><td class="num">≤ 0.6 m</td><td data-t="safety-7">Design assumption: too close to continue without a person</td></tr>
-        <tr><td data-t="safety-8">Sensor invalid, consecutive</td><td class="num">5 cycles · 0.5 s</td><td data-t="safety-9">The vehicle is driving blind</td></tr>
+        <tr><td data-t="safety-8">Sensor invalid or missing, consecutive</td><td class="num">5 cycles · 0.5 s</td><td data-t="safety-9">The vehicle is driving blind</td></tr>
         <tr><td data-t="safety-10">Battery critically low</td><td class="num">≤ 20 %</td><td data-t="safety-11">Charge must remain for a controlled stop</td></tr>
         <tr><td data-t="safety-12">Motor temperature</td><td class="num">≥ 85 °C</td><td data-t="safety-13">Thermal damage and fire risk</td></tr>
       </tbody>
@@ -467,11 +467,11 @@ bus.telemetry(status)      7. publish telemetry + events</pre>
     <div>
       <h3 data-t="results-14">Test suite</h3>
       <pre>$ pytest -q
-..............................................  [100%]
-46 passed in 0.21s</pre>
+......................................................  [100%]
+54 passed in 0.46s</pre>
       <ul class="clean" style="margin-top:14px">
-        <li data-t="results-15"><strong>31 controller tests</strong> — mission handling, navigation, the three obstacle bands, every safe-state trigger, latching, operator reset, reporting</li>
-        <li data-t="results-16"><strong>15 sensor tests</strong> — median filter behaviour, fault injection and recovery, range and stuck-signal detection, battery and thermal models</li>
+        <li data-t="results-15"><strong>38 controller tests</strong> — mission handling, navigation, the three obstacle bands, every safe-state trigger, latching, operator reset, reporting</li>
+        <li data-t="results-16"><strong>16 sensor tests</strong> — median filter behaviour, fault injection and recovery, range and stuck-signal detection, battery and thermal models</li>
         <li data-t="results-17">The two edge cases that shaped the design: <em>one dropped frame versus five</em>, and <em>healthy sensors must not restart a latched vehicle</em></li>
       </ul>
     </div>

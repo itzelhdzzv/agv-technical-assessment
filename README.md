@@ -28,13 +28,13 @@ sensors.py  -->  controller.py  -->  communication.py
 | `NAVIGATING` | Moving at 1.2 m/s |
 | `SLOWING` | Moving at 0.4 m/s: obstacle at 3.0 m or less, or a missed LiDAR reading |
 | `OBSTACLE_STOP` | Stopped: obstacle at 1.5 m or less. Continues when the path is clear |
-| `ARRIVED` | Mission completed |
+| `ARRIVED` | Mission completed. Can accept a new mission |
 | `EMERGENCY_STOP` | Safe state. Stays stopped until a person resets it |
 
 The AGV enters `EMERGENCY_STOP` when:
 
 - An obstacle is at 0.6 m or less.
-- A sensor fails five times in a row.
+- A sensor fails, or sends nothing, five times in a row.
 - The battery is at 20% or less.
 - The motor is at 85 °C or more.
 
@@ -110,7 +110,7 @@ Run the automated tests:
 pytest -v
 ```
 
-**46 automated tests:** 31 for the controller and 15 for the sensors.
+**54 automated tests:** 38 for the controller and 16 for the sensors.
 
 They check that the AGV:
 
@@ -118,13 +118,16 @@ They check that the AGV:
 - Tolerates one bad reading, but stops after five.
 - Stops with low battery or a hot motor.
 - Does not restart by itself after an emergency stop.
+- Stops at once if an obstacle appears very close.
+- Accepts a new mission after completing one.
 
 ## 8. Known limitations
 
 - The route is a straight line, so the AGV cannot go around obstacles.
 - The sensors are simulated.
 - The safety distances are fixed. They do not depend on speed or load.
-- The filter adds about 0.2 s before the AGV reacts to a sudden obstacle.
+- The filter adds about 0.2 s before the AGV reacts to a sudden obstacle, unless it is at 0.6 m or less.
+- Every mission starts at the origin. The trip back is not simulated.
 - The MQTT option has not been tested with a real broker.
 - If the HTTP connection fails, the program stops with an error.
 

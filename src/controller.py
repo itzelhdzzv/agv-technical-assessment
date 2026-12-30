@@ -7,9 +7,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 from sensors import SensorReading
+
+
+REQUIRED_SENSORS = ("lidar_front", "battery_soc", "motor_temp")
 
 
 class VehicleState(str, Enum):
@@ -109,16 +112,19 @@ class AGVController:
         self.fault_reason: Optional[str] = None
         self._invalid_streak: Dict[str, int] = {}
         self._events: List[Event] = []
+        self._seen_codes: Set[str] = set()
 
     def accept_mission(self, mission: Mission) -> bool:
-        if self.state is not VehicleState.IDLE:
+        if self.state not in (VehicleState.IDLE, VehicleState.ARRIVED):
             self._log("WARNING", "MISSION_REFUSED",
                       f"Mission {mission.mission_id} refused in state {self.state.value}")
             return False
 
         self.mission = mission
+        # Every mission starts at its origin. The distance travelled is not reset,
+        # because the battery drains with it.
         self.position_m = 0.0
-        self.distance_travelled_m = 0.0
+        self._seen_codes.clear()
         self.state = VehicleState.NAVIGATING
         self._log("INFO", "MISSION_ACCEPTED",
                   f"Mission {mission.mission_id}: {mission.payload} "
@@ -155,15 +161,18 @@ class AGVController:
             return None
 
         # Isolated bad samples are tolerated; a sustained run is a fault.
-        for name, reading in readings.items():
-            if reading.is_valid:
+        # A required sensor that sends nothing counts as a bad sample too.
+        for name in dict.fromkeys((*REQUIRED_SENSORS, *readings)):
+            reading = readings.get(name)
+            if reading is not None and reading.is_valid:
                 self._invalid_streak[name] = 0
                 continue
             streak = self._invalid_streak.get(name, 0) + 1
             self._invalid_streak[name] = streak
             if streak >= self.limits.max_invalid_ticks:
+                cause = "MISSING" if reading is None else reading.status.value
                 return (f"Sensor '{name}' invalid for {streak} consecutive cycles "
-                        f"({reading.status.value})")
+                        f"({cause})")
 
         lidar = readings.get("lidar_front")
         if lidar is not None and lidar.is_valid and lidar.value is not None:
@@ -201,6 +210,13 @@ class AGVController:
         clearance = (lidar.value
                      if lidar is not None and lidar.is_valid and lidar.value is not None
                      else None)
+
+        # The median needs a few cycles to follow a sudden obstacle, so a very close
+        # raw reading stops the vehicle at once. The latched stop still waits for
+        # the filtered value, so a single spike only causes a short stop.
+        if (lidar is not None and lidar.raw is not None
+                and lidar.raw <= self.limits.emergency_distance_m):
+            clearance = lidar.raw
 
         previous = self.state
 
@@ -280,10 +296,6 @@ class AGVController:
         self._events.append(Event(self.tick, severity, code, message))
 
     def _log_once(self, severity: str, code: str, message: str) -> None:
-        if any(e.code == code for e in self._events):
-            return
-        if not hasattr(self, "_seen_codes"):
-            self._seen_codes = set()
         if code in self._seen_codes:
             return
         self._seen_codes.add(code)

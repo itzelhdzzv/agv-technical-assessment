@@ -272,3 +272,58 @@ def test_progress_is_clamped_outside_the_route() -> None:
     route = Route("r", [Waypoint("A", 0.0), Waypoint("B", 10.0)])
     assert route.progress_pct(-5.0) == 0.0
     assert route.progress_pct(50.0) == 100.0
+
+
+def test_accepts_a_new_mission_after_arrival(controller: AGVController) -> None:
+    controller.accept_mission(MISSION)
+    drive(controller, 200)
+    assert controller.state is VehicleState.ARRIVED
+
+    assert controller.accept_mission(MISSION) is True
+    drive(controller, 200)
+    assert controller.state is VehicleState.ARRIVED
+
+
+def test_a_new_mission_does_not_recharge_the_battery(controller: AGVController) -> None:
+    # The battery model drains with distance_travelled_m, so it must accumulate.
+    controller.accept_mission(MISSION)
+    drive(controller, 200)
+    travelled = controller.distance_travelled_m
+
+    controller.accept_mission(MISSION)
+    assert controller.position_m == 0.0
+    assert controller.distance_travelled_m == travelled
+
+
+def test_warnings_are_reported_again_on_a_new_mission(controller: AGVController) -> None:
+    for _ in range(2):
+        controller.accept_mission(MISSION)
+        drive(controller, 200, battery=24.0)
+        codes = [event.code for event in controller.drain_events()]
+        assert codes.count("BATTERY_LOW") == 1
+
+
+def test_stops_on_a_very_close_raw_reading_before_the_filter_reacts(
+        controller: AGVController) -> None:
+    controller.accept_mission(MISSION)
+    frame = sensors()
+    frame["lidar_front"] = SensorReading("lidar_front", 10.0, "m", 0.2, SensorStatus.OK, 0)
+    controller.step(0, frame)
+    assert controller.state is VehicleState.OBSTACLE_STOP
+    assert controller.position_m == 0.0
+
+    # A single spike is not latched: the vehicle continues when the path is clear.
+    controller.step(1, sensors())
+    assert controller.state is VehicleState.NAVIGATING
+
+
+@pytest.mark.parametrize("name", ["lidar_front", "battery_soc", "motor_temp"])
+def test_a_missing_sensor_triggers_the_safe_state(controller: AGVController, name: str) -> None:
+    controller.accept_mission(MISSION)
+    frame = sensors()
+    del frame[name]
+    for tick in range(SafetyLimits().max_invalid_ticks):
+        assert controller.state is not VehicleState.EMERGENCY_STOP
+        controller.step(tick, frame)
+    assert controller.state is VehicleState.EMERGENCY_STOP
+    assert name in (controller.fault_reason or "")

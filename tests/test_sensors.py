@@ -145,3 +145,9 @@ def test_reading_serialises_for_telemetry() -> None:
     assert payload["name"] == "lidar_front"
     assert payload["unit"] == "m"
     assert payload["status"] == "OK"
+
+
+def test_a_full_battery_is_never_reported_as_a_fault() -> None:
+    battery = BatterySensor(initial_pct=100.0)
+    for tick in range(1000):
+        assert battery.read(VehicleContext(tick=tick)).is_valid

@@ -89,6 +89,7 @@ stateDiagram-v2
     SLOWING --> EMERGENCY_STOP: fault
     OBSTACLE_STOP --> EMERGENCY_STOP: fault
     EMERGENCY_STOP --> IDLE: reset() by operator
+    ARRIVED --> NAVIGATING: accept_mission()
     ARRIVED --> [*]
 ```
 
@@ -98,7 +99,7 @@ stateDiagram-v2
 | `NAVIGATING` | 1.2 m/s | Cruising, path clear |
 | `SLOWING` | 0.4 m/s | Obstacle ahead or LiDAR reading missed, reduced speed |
 | `OBSTACLE_STOP` | 0.0 m/s | Obstacle too close, holding position, will resume |
-| `ARRIVED` | 0.0 m/s | Mission delivered |
+| `ARRIVED` | 0.0 m/s | Mission delivered, ready for a new one |
 | `EMERGENCY_STOP` | 0.0 m/s | **Safe state**, latched until an operator resets |
 
 ### Why three obstacle thresholds
@@ -128,7 +129,7 @@ braking distances; a real vehicle would need that.
 | Condition | Threshold | Rationale |
 |-----------|-----------|-----------|
 | Obstacle extremely close | <= 0.6 m | Design assumption: too close to continue without a person |
-| Sensor invalid for N cycles | 5 cycles (0.5 s) | Driving blind |
+| Sensor invalid or missing for N cycles | 5 cycles (0.5 s) | Driving blind |
 | Battery critically low | <= 20 % | Must retain charge for a controlled stop |
 | Motor temperature | >= 85 C | Thermal damage / fire risk |
 
@@ -149,7 +150,7 @@ it was stopped, and the fifth consecutive failure latches the safe state.
 
 ## 6. Data processing
 
-Raw values are never used directly. Each sample passes two gates:
+Raw values are not used directly, with one exception explained below. Each sample passes two gates:
 
 **Validation** rejects a sample outright:
 - `OUT_OF_RANGE` - physically impossible for that sensor
@@ -162,7 +163,13 @@ was chosen over a moving average because it rejects a single outlier
 completely, while an average lets 20 % of a spike through. For a distance
 sensor that drives a braking decision, that difference matters.
 
-The cost is a short warm-up: the filter lags for the first few cycles until its
+The median needs about 0.2 s to follow a sudden change, which is too slow for an
+obstacle that appears right in front. For that reason a **raw** LiDAR reading at
+0.6 m or less stops the vehicle in the same cycle (`OBSTACLE_STOP`). The latched
+`EMERGENCY_STOP` still waits for the filtered value, so a single spike causes a
+short stop and not a fault that needs a person.
+
+The filter also has a short warm-up: the filter lags for the first few cycles until its
 window fills. This is visible in `test_lidar_distance_shrinks_as_the_vehicle_approaches`.
 
 ## 7. Module responsibilities
@@ -174,7 +181,7 @@ window fills. This is visible in `test_lidar_distance_shrinks_as_the_vehicle_app
 | `communication.py` | Transports and topic naming | Know what the data means |
 | `main.py` | Wiring, scenarios, CLI, summary output | Contain control logic |
 
-The controller performing no I/O is what makes the 46 tests fast and
+The controller performing no I/O is what makes the 54 tests fast and
 deterministic: they feed it synthetic readings and inspect the resulting state.
 
 ## 8. Communication

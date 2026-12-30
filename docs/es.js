@@ -29,7 +29,7 @@ window.ES = {
     architecture: [
       "02 — Arquitectura",
       "Cuatro módulos, dependencias en una sola dirección",
-      "El controlador no lee ni escribe nada fuera de sí mismo. Gracias a esa regla, 46 pruebas corren en 0.2&nbsp;s sin red, sin archivos y sin esperas, y la lógica de seguridad se puede revisar directamente en vez de adivinarla en los registros.",
+      "El controlador no lee ni escribe nada fuera de sí mismo. Gracias a esa regla, 54 pruebas corren en cerca de un segundo sin red, sin archivos y sin esperas, y la lógica de seguridad se puede revisar directamente en vez de adivinarla en los registros.",
       "Módulo", "Se encarga de", "A propósito, no",
       "Simular, validar, filtrar con mediana y provocar fallas", "Sabe de estados ni de misiones",
       "Misión, vigilancia de seguridad, máquina de estados y movimiento", "Lee ni escribe nada externo",
@@ -52,7 +52,7 @@ window.ES = {
       "Por qué es un estado seguro y no una pausa",
       "Qué lo activa", "Límite", "Razón",
       "Obstáculo demasiado cerca", "Suposición de diseño: demasiado cerca para seguir sin una persona",
-      "Sensor inválido, seguido", "El vehículo va a ciegas",
+      "Sensor inválido o ausente, seguido", "El vehículo va a ciegas",
       "Batería muy baja", "Debe quedar carga para detenerse con control",
       "Temperatura del motor", "Daño por calor y riesgo de incendio",
       "Propiedad 01", "Inmediato",
@@ -76,8 +76,8 @@ window.ES = {
       "El motor llegó a 85.2 °C",
       "Datos enviados, una línea por ciclo (resumida)",
       "Pruebas",
-      "<strong>31 pruebas del controlador</strong>: misión, navegación, las tres distancias, todo lo que activa el estado seguro, que no se quite solo, el reinicio por el operador y los reportes",
-      "<strong>15 pruebas de sensores</strong>: filtro de mediana, fallas y recuperación, lecturas fuera de rango o trabadas, y los modelos de batería y temperatura",
+      "<strong>38 pruebas del controlador</strong>: misión, navegación, las tres distancias, todo lo que activa el estado seguro, que no se quite solo, el reinicio por el operador y los reportes",
+      "<strong>16 pruebas de sensores</strong>: filtro de mediana, fallas y recuperación, lecturas fuera de rango o trabadas, y los modelos de batería y temperatura",
       "Los dos casos que definieron el diseño: <em>una lectura perdida contra cinco</em>, y <em>que los sensores sanos no arranquen un vehículo en estado seguro</em>",
       "Una prueba de cerca",
       "Un obstáculo a 0.3&nbsp;m activa el paro de emergencia. Después todos los sensores leen bien durante 50 ciclos, y el vehículo debe seguir sin moverse."
