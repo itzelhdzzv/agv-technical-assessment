@@ -9,7 +9,7 @@ what it is doing to the fleet manager at all times.
 
 This repository is a **simulated prototype** of that vehicle. There is no
 hardware: the sensors are models, the motion is integrated numerically, and the
-telemetry can be sent to a real MQTT broker or written to a file.
+telemetry can be written to a file or sent by HTTP or MQTT.
 
 ## 2. System diagram
 
@@ -47,6 +47,7 @@ flowchart LR
     V --> F
     F --> SAFE
     SAFE --> FSM
+    V -->|"raw LiDAR at 0.6 m or less"| FSM
     FSM --> MOT
     MOT -->|position, speed| L
     FSM --> BUS
@@ -80,14 +81,19 @@ stateDiagram-v2
     [*] --> IDLE
     IDLE --> NAVIGATING: accept_mission()
     NAVIGATING --> SLOWING: clearance <= 3.0 m
+    NAVIGATING --> OBSTACLE_STOP: sudden obstacle <= 1.5 m
     SLOWING --> OBSTACLE_STOP: clearance <= 1.5 m
+    OBSTACLE_STOP --> SLOWING: clearance 1.5 to 3.0 m
     OBSTACLE_STOP --> NAVIGATING: path clear
     SLOWING --> NAVIGATING: path clear
     NAVIGATING --> SLOWING: LiDAR reading missed
-    NAVIGATING --> ARRIVED: position >= route length
+    NAVIGATING --> ARRIVED: within 0.15 m of the end
+    SLOWING --> ARRIVED: within 0.15 m of the end
+    IDLE --> EMERGENCY_STOP: fault
     NAVIGATING --> EMERGENCY_STOP: fault
     SLOWING --> EMERGENCY_STOP: fault
     OBSTACLE_STOP --> EMERGENCY_STOP: fault
+    ARRIVED --> EMERGENCY_STOP: fault
     EMERGENCY_STOP --> IDLE: reset() by operator
     ARRIVED --> NAVIGATING: accept_mission()
     ARRIVED --> [*]
@@ -215,7 +221,8 @@ Telemetry payload, one line of `examples/telemetry.jsonl`:
 
 Transports are interchangeable because they all implement `Publisher.publish`.
 The default is `file`, so the project runs with no broker and no dependencies;
-`--transport mqtt` publishes to a real Mosquitto broker.
+`--transport mqtt` publishes to an MQTT broker, but it has not been tested with a
+real one.
 
 ## 9. Design decisions and trade-offs
 
