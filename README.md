@@ -142,7 +142,11 @@ They check that the AGV:
 
 ## 9. AI tools used
 
-- **Claude Code:** I used it as a development assistant throughout the project to help implement and refine the Python code, as well as develop the project website, including its layout, animations and English content. It also helped me explore implementation approaches and organize the project structure.
+- **Claude Code:** I used it as a development assistant throughout the project:
+  - **Code:** It helped me implement and refine the Python code, explore implementation approaches and organize the project structure.
+  - **Project page:** It helped me develop the website, including its layout and animations.
+  - **Writing:** It helped me write all the English text, including this README and the documentation, and the project page in English and Spanish.
+  - **Git and GitHub:** It helped me upload the files and publish the page.
 - **ChatGPT:** I used it to review the project website and get suggestions for improvements.
 
 I defined the project requirements, made decisions about the features and their behavior, and selected what to implement. Throughout development, I ran the program, reviewed the code and test results, evaluated its behavior and requested adjustments when needed. The proposed future improvements reflect my own ideas.
