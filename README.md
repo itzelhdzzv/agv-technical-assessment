@@ -2,26 +2,25 @@
 
 **Itzel Hernández Vargas** · Technical assessment, AGV track · [Project page](https://itzelhdzzv.github.io/agv-technical-assessment/)
 
-A software prototype of an AGV. It receives a transport mission, follows a
-route, reacts to obstacles, and stops when something is wrong.
+A software prototype of an Automated Guided Vehicle (AGV). It receives a transport mission, follows a route, reacts to obstacles, and stops when something is wrong.
 
 ## 1. Problem description
 
-A plant needs to move a 180 kg pallet from the warehouse to an assembly cell
-without a driver. The AGV must follow a route, detect obstacles, stop in unsafe
-conditions, and report its status and position.
+A plant needs to move a 180 kg pallet from the warehouse to an assembly cell without a driver. The AGV must follow a route, detect obstacles, stop in unsafe conditions, and report its status and position.
 
 ## 2. Solution architecture
 
-```
+```text
 sensors.py  -->  controller.py  -->  communication.py
  measure           decide             save or send
 ```
 
-- `sensors.py`: simulates the LiDAR, battery and motor temperature, and checks the readings.
-- `controller.py`: decides if the AGV moves, slows down or stops.
-- `communication.py`: saves the data to a file or sends it by HTTP or MQTT.
-- `main.py`: connects everything and runs the five scenarios.
+- **sensors.py:** Simulates the LiDAR, battery and motor temperature, and checks the readings.
+- **controller.py:** Decides if the AGV moves, slows down or stops.
+- **communication.py:** Saves the data to a file or sends it by HTTP or MQTT.
+- **main.py:** Connects everything and runs the five scenarios.
+
+### AGV states
 
 | State | Meaning |
 |---|---|
@@ -34,21 +33,22 @@ sensors.py  -->  controller.py  -->  communication.py
 
 The AGV enters `EMERGENCY_STOP` when:
 
-- an obstacle is at 0.6 m or less
-- a sensor fails five times in a row
-- the battery is at 20 % or less
-- the motor is at 85 °C or more
+- An obstacle is at 0.6 m or less.
+- A sensor fails five times in a row.
+- The battery is at 20% or less.
+- The motor is at 85 °C or more.
 
 These limits are design assumptions, not measured braking distances.
-More details and diagrams: [docs/architecture.md](docs/architecture.md)
+
+More details and diagrams: [`docs/architecture.md`](docs/architecture.md).
 
 ## 3. Technologies used
 
-- **Python:** simulation and control logic
-- **pytest:** automated tests
-- **JSON, HTTP and MQTT (optional):** data output
-- **HTML, JavaScript and Three.js:** project page and 3D animation
-- **Git, GitHub and GitHub Pages:** repository and public page
+- **Python:** Simulation and control logic.
+- **pytest:** Automated tests.
+- **JSON, HTTP and MQTT (optional):** Data output.
+- **HTML, JavaScript and Three.js:** Project page and 3D animation.
+- **Git, GitHub and GitHub Pages:** Repository and public page.
 
 ## 4. Installation
 
@@ -62,40 +62,62 @@ pip install -r requirements.txt
 
 ## 5. Run instructions
 
+Run a specific scenario:
+
 ```bash
 python src/main.py --scenario obstacle
+```
+
+List available scenarios:
+
+```bash
 python src/main.py --list-scenarios
 ```
 
-Scenarios: `nominal`, `obstacle`, `sensor_fault`, `low_battery`, `overheat`.
+Available scenarios:
 
-The results are saved in `examples/`. To send them by HTTP, add
-`--transport http --endpoint <URL>`.
+- `nominal`
+- `obstacle`
+- `sensor_fault`
+- `low_battery`
+- `overheat`
+
+Results are saved in `examples/`.
+
+To send results by HTTP:
+
+```bash
+python src/main.py --scenario nominal --transport http --endpoint <URL>
+```
 
 ## 6. Sample results
 
 | Scenario | Final state | Position | What happens |
-|---|---|---|---|
+|---|---|---:|---|
 | `nominal` | `ARRIVED` | 40 m | Completes the route |
 | `obstacle` | `ARRIVED` | 40 m | Slows down, stops, and continues when the path is clear |
 | `sensor_fault` | `EMERGENCY_STOP` | 14.56 m | Stops after five missed LiDAR readings |
-| `low_battery` | `EMERGENCY_STOP` | 32.16 m | Battery reaches 20 % |
+| `low_battery` | `EMERGENCY_STOP` | 32.16 m | Battery reaches 20% |
 | `overheat` | `EMERGENCY_STOP` | 3.24 m | Motor reaches 85.2 °C |
 
 The project page shows a 3D replay of these recorded results.
 
 ## 7. Tests performed
 
+Run the automated tests:
+
 ```bash
 pytest -v
 ```
 
-46 automated tests: 31 for the controller and 15 for the sensors. They check that the AGV:
+**46 automated tests:** 31 for the controller and 15 for the sensors.
 
-- slows down and stops for obstacles
-- tolerates one bad reading, but stops after five
-- stops with low battery or a hot motor
-- does not restart by itself after an emergency stop
+They check that the AGV:
+
+- Slows down and stops for obstacles.
+- Tolerates one bad reading, but stops after five.
+- Stops with low battery or a hot motor.
+- Does not restart by itself after an emergency stop.
 
 ## 8. Known limitations
 
@@ -106,18 +128,18 @@ pytest -v
 - The MQTT option has not been tested with a real broker.
 - If the HTTP connection fails, the program stops with an error.
 
-**Future improvements**
+### Future improvements
 
-- Go to the charger at 20 % battery, then continue the mission or alert a person.
+- Go to the charger at 20% battery, then continue the mission or alert a person.
 - Make a sound when there is an obstacle.
 - Stop at pedestrian crossings and check the traffic light.
-- Use a VL marker to park precisely.
+- Use a visual marker for more precise docking.
 - Send a Modbus signal to the cobot on arrival, so it can start working.
 - Use a longer route and Node-RED for communication.
 
 ## 9. AI tools used
 
-- **Claude Code:** I used it as a development assistant to implement most of the Python code and build the project website, including its layout, animations and English content. It also helped me explore implementation approaches and organize the project structure.
+- **Claude Code:** I used it as a development assistant throughout the project to help implement and refine the Python code, as well as develop the project website, including its layout, animations and English content. It also helped me explore implementation approaches and organize the project structure.
 - **ChatGPT:** I used it to review the project website and get suggestions for improvements.
 
-I defined the project requirements and selected the features to implement. Throughout development, I reviewed the code and test results, ran the program, evaluated its behavior and requested adjustments when needed. The proposed future improvements reflect my own ideas.
+I defined the project requirements, made decisions about the features and their behavior, and selected what to implement. Throughout development, I ran the program, reviewed the code and test results, evaluated its behavior and requested adjustments when needed. The proposed future improvements reflect my own ideas.
